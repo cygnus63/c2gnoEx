@@ -1,0 +1,215 @@
+/* ==========================================================================
+   c2gnoEx — ULTRA-MINIMALIST ONLINE PHOTO EXHIBITION
+   Simple, serene, architectural museum design.
+   ========================================================================== */
+
+:root {
+  --poster-slide-duration: 629ms;
+  --placard-zoom-duration: 600ms;
+
+  /* Warm Gallery Theme (Reference Photo 2 & 3) */
+  --grain-opacity: 0.042;
+  --gallery-vignette-opacity: 0.36;
+
+  --accent-color: #c83b2b;
+
+  --placard-bg: transparent;
+  --placard-hover-bg: rgba(255, 255, 255, 0.28);
+  --placard-border: rgba(26, 25, 23, 0.14);
+  --placard-text: #1a1917;
+  --placard-sub: #767067;
+
+  --zoom-bg: #f4f2ec;
+  --zoom-border: rgba(26, 25, 23, 0.12);
+
+  --floor-height: clamp(38px, 6vh, 60px);
+  --plinth-ledge-height: 0px;
+  --plinth-riser-height: 0px;
+  --floor-surface: #e4e2dd;
+  --baseboard-line: rgba(26, 25, 23, 0.16);
+
+  /* Ceiling / lighting hardware */
+  --ceiling-h: clamp(26px, 4.4vh, 42px);
+  --ceiling-junction: rgba(26, 25, 23, 0.07);
+  --ceiling-led-opacity: 1;
+  --track-color: #dcdad5;
+  --fixture-color: #f7f6f3;
+
+  /* Top exhibition navbar subtle scrim & text */
+  --gallery-nav-scrim: linear-gradient(
+    180deg,
+    rgba(18, 17, 15, 0.46) 0%,
+    rgba(18, 17, 15, 0.4578) 3.45%,
+    rgba(18, 17, 15, 0.4514) 6.9%,
+    rgba(18, 17, 15, 0.4409) 10.34%,
+    rgba(18, 17, 15, 0.4265) 13.79%,
+    rgba(18, 17, 15, 0.4085) 17.24%,
+    rgba(18, 17, 15, 0.3873) 20.69%,
+    rgba(18, 17, 15, 0.3634) 24.14%,
+    rgba(18, 17, 15, 0.3373) 27.59%,
+    rgba(18, 17, 15, 0.3095) 31.03%,
+    rgba(18, 17, 15, 0.2806) 34.48%,
+    rgba(18, 17, 15, 0.2511) 37.93%,
+    rgba(18, 17, 15, 0.2217) 41.38%,
+    rgba(18, 17, 15, 0.1929) 44.83%,
+    rgba(18, 17, 15, 0.1651) 48.28%,
+    rgba(18, 17, 15, 0.1388) 51.72%,
+    rgba(18, 17, 15, 0.1144) 55.17%,
+    rgba(18, 17, 15, 0.0922) 58.62%,
+    rgba(18, 17, 15, 0.0724) 62.07%,
+    rgba(18, 17, 15, 0.0552) 65.52%,
+    rgba(18, 17, 15, 0.0406) 68.97%,
+    rgba(18, 17, 15, 0.0286) 72.41%,
+    rgba(18, 17, 15, 0.0191) 75.86%,
+    rgba(18, 17, 15, 0.0119) 79.31%,
+    rgba(18, 17, 15, 0.0068) 82.76%,
+    rgba(18, 17, 15, 0.0034) 86.21%,
+    rgba(18, 17, 15, 0.0014) 89.66%,
+    rgba(18, 17, 15, 0.0004) 93.1%,
+    rgba(18, 17, 15, 0.0001) 96.55%,
+    rgba(18, 17, 15, 0) 100%
+  );
+  --gallery-nav-text: rgba(255, 254, 250, 0.94);
+  --gallery-nav-text-hover: #ffffff;
+
+  /* Archive Main Screen & Global Surface (Warm Gallery Light) */
+  --archive-bg: #e6e3db;
+  --archive-text: #1a1917;
+  --archive-topbar-text: rgba(26, 25, 23, 0.58);
+  --archive-title-en: #181715;
+  --archive-title-kr: rgba(26, 25, 23, 0.72);
+  --archive-action-border: rgba(26, 25, 23, 0.38);
+  --archive-action-border-hover: #181715;
+  --archive-arrow: rgba(26, 25, 23, 0.46);
+  --archive-arrow-hover: #181715;
+
+
+  --poster-card-bg: #dedad1;
+  --poster-shadow:
+    0 2px 5px rgba(46, 37, 27, 0.08),
+    0 7px 18px -3px rgba(46, 37, 27, 0.12);
+  --poster-side-brightness: 1;
+  --poster-side-saturate: 1;
+  --poster-side-opacity: 0.6;
+  --poster-side-hover-brightness: 1.03;
+  --poster-side-hover-saturate: 1;
+  --poster-side-hover-opacity: 0.82;
+  --poster-hidden-brightness: 1;
+  --poster-hidden-saturate: 1;
+
+  --lightbox-backdrop-bg: rgba(240, 237, 230, 0.94);
+  --lightbox-control: rgba(26, 25, 23, 0.62);
+  --lightbox-control-hover: #181715;
+  --lightbox-caption-text: rgba(26, 25, 23, 0.86);
+  --lightbox-index-text: rgba(26, 25, 23, 0.46);
+  --lightbox-note-text: rgba(26, 25, 23, 0.58);
+  --lightbox-print-shadow:
+    0 3px 10px rgba(28, 24, 19, 0.18),
+    0 22px 54px rgba(28, 24, 19, 0.26);
+
+  /* Woven cotton duck canvas micro-texture (frameless stretched canvas prints) */
+  --canvas-weave-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M0 0h3v1H0zM3 3h3v1H3z' fill='%23fff' fill-opacity='0.22'/%3E%3Cpath d='M0 2h3v1H0zM3 5h3v1H3z' fill='%23000' fill-opacity='0.24'/%3E%3Cpath d='M3 0h1v3H3zM0 3h1v3H0z' fill='%23fff' fill-opacity='0.18'/%3E%3Cpath d='M5 0h1v3H5zM2 3h1v3H2z' fill='%23000' fill-opacity='0.20'/%3E%3C/svg%3E");
+}
+
+html[data-theme='dark-gallery'] {
+  /* Dark Gallery Theme (Reference Photo 1) */
+  --grain-opacity: 0.05;
+  --gallery-vignette-opacity: 0.58;
+
+  --accent-color: #ededeb;
+
+  --placard-bg: #0b0c0e;
+  --placard-hover-bg: #121317;
+  --placard-border: rgba(255, 255, 255, 0.09);
+  --placard-text: #f0f0ee;
+  --placard-sub: #8f908e;
+
+  --zoom-bg: #121316;
+  --zoom-border: rgba(255, 255, 255, 0.12);
+
+  --floor-height: clamp(38px, 6vh, 60px);
+  --plinth-ledge-height: 8px;
+  --plinth-riser-height: 7px;
+  --floor-surface: #111215;
+  --baseboard-line: rgba(255, 255, 255, 0.05);
+
+  --ceiling-junction: rgba(255, 255, 255, 0.025);
+  --ceiling-led-opacity: 0;
+  --track-color: #060709;
+  --fixture-color: #0e1013;
+
+  --gallery-nav-scrim: linear-gradient(
+    180deg,
+    rgba(6, 7, 9, 0.56) 0%,
+    rgba(6, 7, 9, 0.5574) 3.45%,
+    rgba(6, 7, 9, 0.5496) 6.9%,
+    rgba(6, 7, 9, 0.5367) 10.34%,
+    rgba(6, 7, 9, 0.5192) 13.79%,
+    rgba(6, 7, 9, 0.4973) 17.24%,
+    rgba(6, 7, 9, 0.4715) 20.69%,
+    rgba(6, 7, 9, 0.4424) 24.14%,
+    rgba(6, 7, 9, 0.4106) 27.59%,
+    rgba(6, 7, 9, 0.3768) 31.03%,
+    rgba(6, 7, 9, 0.3416) 34.48%,
+    rgba(6, 7, 9, 0.3057) 37.93%,
+    rgba(6, 7, 9, 0.2699) 41.38%,
+    rgba(6, 7, 9, 0.2348) 44.83%,
+    rgba(6, 7, 9, 0.201) 48.28%,
+    rgba(6, 7, 9, 0.169) 51.72%,
+    rgba(6, 7, 9, 0.1393) 55.17%,
+    rgba(6, 7, 9, 0.1123) 58.62%,
+    rgba(6, 7, 9, 0.0882) 62.07%,
+    rgba(6, 7, 9, 0.0672) 65.52%,
+    rgba(6, 7, 9, 0.0495) 68.97%,
+    rgba(6, 7, 9, 0.0349) 72.41%,
+    rgba(6, 7, 9, 0.0233) 75.86%,
+    rgba(6, 7, 9, 0.0145) 79.31%,
+    rgba(6, 7, 9, 0.0082) 82.76%,
+    rgba(6, 7, 9, 0.0041) 86.21%,
+    rgba(6, 7, 9, 0.0016) 89.66%,
+    rgba(6, 7, 9, 0.0005) 93.1%,
+    rgba(6, 7, 9, 0.0001) 96.55%,
+    rgba(6, 7, 9, 0) 100%
+  );
+  /* Neutral light text for navigation over the dark room */
+  --gallery-nav-text: #e1e2dd;
+  --gallery-nav-text-hover: #ffffff;
+
+  /* Archive Main Screen & Global Surface (Dark Gallery):
+     Lit by the same physically based ceiling track spotlight (`GalleryLighting`) as the exhibition;
+     surrounding walls, side posters, and right-hand metadata receive natural off-axis falloff */
+  --archive-bg: #0c0d10;
+  --archive-text: #f6f5f1;
+  --archive-topbar-text: #d2d4cf;
+  --archive-title-en: #f6f5f1;
+  --archive-title-kr: #e1e2dd;
+  --archive-action-border: #949894;
+  --archive-action-border-hover: #ffffff;
+  --archive-arrow: #d2d4cf;
+  --archive-arrow-hover: #ffffff;
+
+
+  --poster-card-bg: #101114;
+  --poster-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.76),
+    0 0 0 1px rgba(250, 250, 248, 0.04);
+  --poster-shadow-active: 0 28px 62px rgba(0, 0, 0, 0.86);
+  --poster-side-brightness: 1;
+  --poster-side-saturate: 1;
+  --poster-side-opacity: 0.82;
+  --poster-side-hover-brightness: 1.12;
+  --poster-side-hover-saturate: 1.04;
+  --poster-side-hover-opacity: 0.94;
+  --poster-hidden-brightness: 1;
+  --poster-hidden-saturate: 1;
+
+  --lightbox-backdrop-bg: rgba(6, 7, 9, 0.95);
+  --lightbox-control: #e1e2dd;
+  --lightbox-control-hover: #ffffff;
+  --lightbox-caption-text: #f6f5f1;
+  --lightbox-index-text: #c7c9c5;
+  --lightbox-note-text: #e1e2dd;
+  --lightbox-print-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.65),
+    0 20px 52px rgba(0, 0, 0, 0.8);
+}

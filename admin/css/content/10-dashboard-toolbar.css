@@ -1,0 +1,46 @@
+/* ── Toolbar (Search & Filter) ───────────────────────────── */
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.admin-toolbar-search {
+  flex: 1;
+  min-width: 240px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-toolbar-search svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.admin-toolbar-search input {
+  padding-left: 40px;
+}
+
+.admin-toolbar-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-toolbar-filters select {
+  min-width: 156px;
+}
+
+.admin-input {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 14px;
+}
+

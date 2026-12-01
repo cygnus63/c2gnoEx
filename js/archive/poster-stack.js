@@ -173,7 +173,7 @@
     _renderDragLayout(baseX, stepPx, dragDx) {
       const clampedDx = Math.max(-stepPx, Math.min(stepPx, dragDx));
       const dragRatio = clampedDx / stepPx;
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark-gallery';
+      const isDark = global.ArchiveTheme.current() === 'dark-gallery';
       const sideOpacity = isDark ? 0.82 : 0.6;
       const currentTrackX = baseX + clampedDx;
 
@@ -271,19 +271,13 @@
       const exh = this.getActiveExhibition();
       if (!exh) return;
 
-      const numStr = String(this.activeIndex + 1).padStart(2, '0');
-      const totalStr = String(this.exhibitions.length).padStart(2, '0');
+      const numStr = global.ViewUtils.pad2(this.activeIndex + 1);
+      const totalStr = global.ViewUtils.pad2(this.exhibitions.length);
 
       this.counterEl.textContent = `${numStr} / ${totalStr}`;
       this.metaPanelEl.dataset.titleStyle = exh.titleWall.style || '';
       this.metaTitleEnEl.replaceChildren();
-      exh.titleWall.lines.forEach((line, index) => {
-        const span = document.createElement('span');
-        span.className = 'exhibition-title-line';
-        span.textContent = line;
-        if (index > 0) this.metaTitleEnEl.append(' ');
-        this.metaTitleEnEl.append(span);
-      });
+      global.ViewUtils.appendTitleLines(this.metaTitleEnEl, exh.titleWall.lines, 'exhibition-title-line');
       this.metaTitleKrEl.textContent = exh.titleWall.koreanTitle;
       this.metaBylineEl.textContent = exh.poster.period;
     }
@@ -463,7 +457,7 @@
         (e) => {
           const now = performance.now();
           if (now < this.wheelLockUntil) return;
-          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          const delta = global.ViewUtils.dominantWheelDelta(e);
           if (Math.abs(delta) < 18) return;
           e.preventDefault();
           this.wheelLockUntil = now + 320;

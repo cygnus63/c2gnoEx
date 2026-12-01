@@ -84,11 +84,9 @@
       this.placardSizeObserver?.disconnect();
       this._renderTrack();
       this._syncAllPlacards();
-      if (document.fonts && document.fonts.status !== 'loaded') {
-        document.fonts.ready.then(() => {
-          if (this.exhibition === exhibition) this._syncAllPlacards();
-        });
-      }
+      global.ViewUtils.whenFontsPending(() => {
+        if (this.exhibition === exhibition) this._syncAllPlacards();
+      });
       this._renderScrubber();
       this.syncThemeContrast({ skipLightingRefresh: true });
 
@@ -189,13 +187,7 @@
         </div>
       `;
       const heading = wrap.querySelector('h1');
-      exh.titleWall.lines.forEach((line, index) => {
-        const span = document.createElement('span');
-        span.className = 'title-wall-line exhibition-title-line';
-        span.textContent = line;
-        if (index) heading.append(' ');
-        heading.append(span);
-      });
+      global.ViewUtils.appendTitleLines(heading, exh.titleWall.lines, 'title-wall-line exhibition-title-line');
       const meta = wrap.querySelector('.title-wall-sidemeta');
       (exh.titleWall.sideMetaLines || []).forEach((line) => {
         const span = document.createElement('span');
@@ -688,7 +680,7 @@
           const now = performance.now();
           if (now < this.wheelLockUntil) return;
 
-          const dominantDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          const dominantDelta = global.ViewUtils.dominantWheelDelta(e);
           if (now - this.wheelLastTime > 160) {
             this.wheelAccum = 0;
           }

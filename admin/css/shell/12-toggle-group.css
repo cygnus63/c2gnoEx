@@ -1,0 +1,87 @@
+/* ── Sliding-pill Toggle Group ───────────────────────────── */
+.toggle-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+.toggle-indicator {
+  position: absolute;
+  border-radius: calc(var(--radius-md) - 3px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              background 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.15s ease;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: calc(var(--radius-md) - 3px);
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  position: relative;
+  z-index: 1;
+  transition: color var(--transition), background var(--transition);
+  white-space: nowrap;
+}
+
+.chip:hover:not(.selected) {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink);
+}
+
+html[data-theme='dark-gallery'] .chip:hover:not(.selected) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+}
+
+.chip.published-status.selected {
+  color: #15803d;
+  font-weight: 700;
+}
+.toggle-group:has(.chip.published-status.selected) .toggle-indicator {
+  background: rgba(22, 163, 74, 0.14);
+  box-shadow: 0 1px 3px rgba(22, 163, 74, 0.15);
+}
+html[data-theme='dark-gallery'] .chip.published-status.selected {
+  color: #4ade80;
+}
+html[data-theme='dark-gallery'] .toggle-group:has(.chip.published-status.selected) .toggle-indicator {
+  background: rgba(74, 222, 128, 0.18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.chip.draft-status.selected {
+  color: #b45309;
+  font-weight: 700;
+}
+.toggle-group:has(.chip.draft-status.selected) .toggle-indicator {
+  background: rgba(217, 119, 6, 0.14);
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.15);
+}
+html[data-theme='dark-gallery'] .chip.draft-status.selected {
+  color: #fbbf24;
+}
+html[data-theme='dark-gallery'] .toggle-group:has(.chip.draft-status.selected) .toggle-indicator {
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+

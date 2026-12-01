@@ -1,7 +1,8 @@
 import { button, element, iconButton, label } from './dom.js';
+import { MEDIA_EVENT } from './constants.js';
 
 const layout = window.GalleryLayout;
-const fields = { x: '왼쪽 (%)', y: '위쪽 (%)', w: '너비 (%)', h: '높이 (%)' };
+const boxFieldLabels = { x: '왼쪽 (%)', y: '위쪽 (%)', w: '너비 (%)', h: '높이 (%)' };
 const emptySlot = '@slot-0';
 const snapDistance = 6;
 
@@ -99,7 +100,7 @@ export function layoutEditor(station, state, {
     ids.forEach((id) => select.append(element('option', { value: id, textContent: name(id), selected: id === key })));
     select.addEventListener('change', () => { state.selected = select.value; render(); });
     if (key && boxes[key]) {
-      for (const [field, text] of Object.entries(fields)) {
+      for (const [field, text] of Object.entries(boxFieldLabels)) {
         const input = element('input', { type: 'number', step: 'any', inputMode: 'decimal', disabled: automatic });
         input.dataset.layoutFocus = field;
         input.addEventListener('change', () => {
@@ -376,7 +377,7 @@ export function layoutEditor(station, state, {
     handle.addEventListener('lostpointercapture', (event) => finish(event, true));
   }
 
-  root.addEventListener('archive:media', (event) => {
+  root.addEventListener(MEDIA_EVENT, (event) => {
     if (!station.panels.includes(event.detail)) return;
     state.uploadedPanel = event.detail.id;
     if (!activeDrag) render();

@@ -1,0 +1,102 @@
+/* Frameless gallery-wrapped stretched canvas print */
+.artwork-panel {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 1px;
+  background: #ece8df;
+  cursor: zoom-in;
+  box-shadow:
+    0 1px 2px rgb(24 21 17 / 0.22),
+    1px 4px 7px -2px rgb(24 21 17 / 0.25);
+}
+
+.artwork-panel:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 6px;
+}
+
+.artwork-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.artwork-panel.artwork-placeholder {
+  display: grid;
+  place-items: center;
+  border: 1px dashed currentColor;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: clamp(.6rem, 1.7vw, .82rem);
+  box-shadow: none;
+  cursor: default;
+}
+
+.station-artwork-stage [data-layout-key][hidden] { display: none; }
+
+/* Subtle cotton canvas weave texture */
+.artwork-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-image: var(--canvas-weave-pattern);
+  background-size: 5px 5px;
+  mix-blend-mode: soft-light;
+  opacity: 0.56;
+}
+
+/* Gallery-wrap stretched edge roll-off & matte overhead light catch */
+.artwork-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 246, 0.06) 0%,
+    rgba(255, 252, 246, 0) 20%,
+    rgba(0, 0, 0, 0) 80%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 252, 245, 0.34),
+    inset 1px 0 2px rgba(255, 252, 245, 0.08),
+    inset -1px 0 2px rgba(255, 252, 245, 0.08),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.24);
+}
+
+/* Finer weave & tighter wall shadow for smaller multi-panel canvas grids */
+.layout-grid-3x3 .artwork-panel,
+.layout-grid-2x4 .artwork-panel {
+  box-shadow:
+    0 1px 1px rgb(24 21 17 / 0.20),
+    1px 3px 5px -2px rgb(24 21 17 / 0.25);
+}
+
+.layout-grid-3x3 .artwork-panel::before,
+.layout-grid-2x4 .artwork-panel::before {
+  background-size: 4px 4px;
+  opacity: 0.48;
+}
+
+html[data-theme='dark-gallery'] .artwork-panel {
+  background: #141518;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.52), 1px 4px 7px -2px rgb(0 0 0 / 0.52);
+}
+
+html[data-theme='dark-gallery'] .artwork-panel::after {
+  box-shadow:
+    inset 0 1px 1px rgba(252, 251, 248, 0.18),
+    inset 1px 0 2px rgba(252, 251, 248, 0.05),
+    inset -1px 0 2px rgba(252, 251, 248, 0.05),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.36);
+}
+

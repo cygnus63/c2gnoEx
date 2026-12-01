@@ -4,6 +4,11 @@
   const galleryStage = document.getElementById('gallery-stage');
   const ZOOM_SETTLE_TIMEOUT_MS = 690;
 
+  /** Camera transform for a placard zoom: 2-decimal translate, 5-decimal scale. */
+  function cameraZoomTransform(metrics) {
+    return `translate3d(${metrics.tx.toFixed(2)}px, ${metrics.ty.toFixed(2)}px, 0) scale(${metrics.scale.toFixed(5)})`;
+  }
+
   function snapTransform(el, transform) {
     el.style.transition = 'none';
     el.style.transform = transform;
@@ -113,7 +118,7 @@
       this.btnPrev.hidden = !hasMulti;
       this.btnNext.hidden = !hasMulti;
 
-      this.indexEl.textContent = `${panel.indexLabel || String(this.activeIdx + 1).padStart(2, '0')} / ${String(this.panels.length).padStart(2, '0')}`;
+      this.indexEl.textContent = `${panel.indexLabel || global.ViewUtils.pad2(this.activeIdx + 1)} / ${global.ViewUtils.pad2(this.panels.length)}`;
       this.titleEl.textContent = panel.title || '';
       this.noteEl.textContent = panel.note || panel.dimensions || '';
     }
@@ -219,8 +224,7 @@
       global.clearTimeout(this.animTimer);
       this.camera.classList.add('is-zoom-animating');
       this.sharpLayer.classList.add('is-zoom-animating');
-      this.camera.style.transform =
-        `translate3d(${metrics.tx.toFixed(2)}px, ${metrics.ty.toFixed(2)}px, 0) scale(${metrics.scale.toFixed(5)})`;
+      this.camera.style.transform = cameraZoomTransform(metrics);
       this.sharpLayer.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
       this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
 
@@ -404,8 +408,7 @@
       global.clearTimeout(this.animTimer);
       this.animTimer = 0;
 
-      const cameraTransform =
-        `translate3d(${metrics.tx.toFixed(2)}px, ${metrics.ty.toFixed(2)}px, 0) scale(${metrics.scale.toFixed(5)})`;
+      const cameraTransform = cameraZoomTransform(metrics);
 
       if (immediate) {
         this.camera.classList.remove('is-zoom-animating');

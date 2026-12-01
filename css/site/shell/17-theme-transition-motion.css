@@ -1,0 +1,82 @@
+/* Crossfade the rendered wall and its colours before bringing up the dark-room lights. */
+html[data-theme-switching]::view-transition {
+  pointer-events: none;
+}
+
+html[data-theme-switching]::view-transition-group(root),
+html[data-theme-switching]::view-transition-old(root),
+html[data-theme-switching]::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease-in-out;
+}
+
+.theme-wall-snapshot {
+  filter: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-spotlight-phase='waiting'] > .station-light-canvas:not(.theme-wall-snapshot),
+  [data-spotlight-phase='waiting'] .exhibit-station.is-active > .station-light-canvas:not(.theme-wall-snapshot) {
+    filter: brightness(0.30);
+  }
+
+  [data-spotlight-phase='waiting'] :is(.poster-img, .exhibit-station.is-active .artwork-panel img) {
+    filter: brightness(0.52);
+  }
+
+  [data-spotlight-phase='waiting'] .track-spot-head::after {
+    opacity: 0.08;
+  }
+
+  [data-spotlight-phase='igniting'] > .station-light-canvas:not(.theme-wall-snapshot),
+  [data-spotlight-phase='igniting'] .exhibit-station.is-active > .station-light-canvas:not(.theme-wall-snapshot) {
+    animation: wall-spotlight-on 360ms 40ms ease-out both;
+  }
+
+  [data-spotlight-phase='igniting'] :is(.poster-img, .exhibit-station.is-active .artwork-panel img) {
+    animation: artwork-spotlight-on 360ms 40ms ease-out both;
+  }
+
+  [data-spotlight-phase='igniting'] .track-spot-head::after {
+    animation: spotlight-lens-on 240ms ease-out both;
+  }
+}
+
+@keyframes wall-spotlight-on {
+  from { filter: brightness(0.30); }
+  to { filter: brightness(1); }
+}
+
+@keyframes artwork-spotlight-on {
+  from { filter: brightness(0.52); }
+  to { filter: brightness(1); }
+}
+
+@keyframes spotlight-lens-on {
+  from { opacity: 0.08; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #archive-stage {
+    transition-property: background-color, color;
+  }
+
+  .poster-card::before,
+  .poster-card::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .stage,
+  .poster-track,
+  .poster-card,
+  .gallery-wall-track,
+  .gallery-camera,
+  .placard-sharp-layer,
+  .gallery-hud-top,
+  .gallery-hud-bottom {
+    transition-duration: 0.01ms !important;
+  }
+}
+

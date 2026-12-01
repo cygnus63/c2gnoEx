@@ -1,0 +1,140 @@
+/* ── Editor View ─────────────────────────────────────────── */
+#editor {
+  display: grid;
+  gap: 24px;
+}
+
+.editor-header-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.editor-header-panel .admin-tabs {
+  margin-bottom: 0;
+}
+
+.editor-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-publication {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.state-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.state-pill[data-state='published'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.state-pill[data-state='draft'] {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.state-pill[data-state='dirty'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.editor-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.editor-titlebar h1 {
+  font-size: clamp(20px, 2.8vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-tab-panel {
+  display: none;
+}
+
+.editor-tab-panel.active {
+  display: grid;
+  gap: 20px;
+}
+
+.section {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.section > h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.compact {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ── Exhibition Information ──────────────────────────────── */
+.exhibition-information {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+

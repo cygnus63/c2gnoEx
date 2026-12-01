@@ -1,11 +1,11 @@
 import json
-import shutil
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import ForeignKey, Integer, JSON, String, URL, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
+from .backup import DATABASE
 from .image_worker import watermark_existing_webp
 from .schema import Exhibition, publication_errors, visit_ids
 from .storage import ensure_media_layout, import_seed_asset
@@ -13,6 +13,10 @@ from .storage import ensure_media_layout, import_seed_asset
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "preview-data.js"
 FIXTURE_PREFIX = "window.ARCHIVE_PREVIEW = "
+# Keys of rows in the settings table.
+SAMPLES_SETTING = "samples_v1"
+MEDIA_PIPELINE_SETTING = "media_pipeline_v2"
+CREDENTIAL_FINGERPRINT_SETTING = "credential_fingerprint"
 
 
 class Base(DeclarativeBase):
@@ -169,7 +173,7 @@ def summary(row):
 
 
 def make_session_factory(data: Path):
-    database = URL.create("sqlite", database=str(data / "archive.sqlite3"))
+    database = URL.create("sqlite", database=str(data / DATABASE))
     engine = create_engine(database, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
@@ -186,15 +190,19 @@ def _load_preview_fixture():
     return json.loads(fixture[len(FIXTURE_PREFIX):-1])
 
 
+def seed_media_key(filename):
+    return str(uuid5(NAMESPACE_URL, "c2gnoex-seed:" + filename))
+
+
 def seed(db, media_folder):
-    if db.get(Setting, "samples_v1"):
+    if db.get(Setting, SAMPLES_SETTING):
         return
     ensure_media_layout(media_folder)
     sources = {}
 
     def import_photo(filename):
         if filename not in sources:
-            key = str(uuid5(NAMESPACE_URL, "c2gnoex-seed:" + filename))
+            key = seed_media_key(filename)
             sources[filename] = key
             import_seed_asset(ROOT / filename, media_folder, key)
             db.add(Media(id=key))
@@ -218,8 +226,8 @@ def seed(db, media_folder):
                              version=1, has_published=True, document=exhibition.model_dump(mode="json")))
         db.flush()
         db.add_all(PublicMedia(exhibition_id=key, media_id=media_id) for media_id in media_ids(exhibition))
-    db.add(Setting(key="samples_v1", value="1"))
-    db.add(Setting(key="media_pipeline_v2", value="1"))
+    db.add(Setting(key=SAMPLES_SETTING, value="1"))
+    db.add(Setting(key=MEDIA_PIPELINE_SETTING, value="1"))
 
 
 def _seed_source_map() -> dict[str, Path]:
@@ -232,14 +240,14 @@ def _seed_source_map() -> dict[str, Path]:
             for panel in station.get("panels", []):
                 filenames.append(panel["src"])
         for filename in filenames:
-            key = str(uuid5(NAMESPACE_URL, "c2gnoex-seed:" + filename))
+            key = seed_media_key(filename)
             sources.setdefault(key, ROOT / filename)
     return sources
 
 
 def migrate_media_layout(db, media_folder: Path) -> None:
     ensure_media_layout(media_folder)
-    if db.get(Setting, "media_pipeline_v2"):
+    if db.get(Setting, MEDIA_PIPELINE_SETTING):
         return
     seed_sources = _seed_source_map()
     keys = [row.id for row in db.query(Media).all()]
@@ -263,4 +271,4 @@ def migrate_media_layout(db, media_folder: Path) -> None:
         if flat_thumb.is_file() and not target_thumb.exists():
             flat_thumb.replace(target_thumb)
 
-    db.merge(Setting(key="media_pipeline_v2", value="1"))
+    db.merge(Setting(key=MEDIA_PIPELINE_SETTING, value="1"))

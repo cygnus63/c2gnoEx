@@ -1,0 +1,183 @@
+/* ==========================================================================
+   PHYSICALLY BASED GALLERY LIGHTING (js/gallery/gallery-lighting.js)
+   ========================================================================== */
+
+.exhibit-station.is-lit .station-spotlight {
+  display: none;
+}
+
+/* Rendered irradiance map: ceiling + wall + glossy floor */
+.station-light-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.station-light-canvas.is-ready {
+  opacity: 1;
+}
+
+/* Mesopic desaturation in low-lux zones (Hunt/Purkinje effect, zero blur) */
+.station-art-desat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: saturation;
+}
+
+/* Physically projected 3D multi-light canvas & placard wall shadows */
+.station-shadow-canvas {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* Same light falling on the artworks (multiply, clipped to canvases) */
+.station-art-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* Physical 2D irradiance mapped onto wall vinyl / silkscreen typography */
+.vinyl-lit-text {
+  background-image:
+    var(--station-vinyl-light-map),
+    linear-gradient(var(--vinyl-ink, currentColor), var(--vinyl-ink, currentColor));
+  background-origin: border-box;
+  background-size: var(--station-wall-w, 100%) var(--station-wall-h, 100%), 100% 100%;
+  background-position: var(--vinyl-ox, 0px) var(--vinyl-oy, 0px), 0 0;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+}
+
+.title-wall-line.vinyl-lit-text {
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+
+/* Mirror image on the polished floor: flipped about the floor line */
+.station-reflection {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: inherit;
+  pointer-events: none;
+  transform: scaleY(-1);
+  transform-origin: 50% 100%;
+}
+
+.reflection-layer {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+/* Ceiling band with linear LED strip and track spots */
+.station-ceiling {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--ceiling-h);
+  z-index: 1;
+  pointer-events: none;
+  border-bottom: 1px solid var(--ceiling-junction);
+}
+
+.ceiling-led {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34%;
+  height: 2px;
+  background: #fffdf8;
+  box-shadow:
+    0 0 4px 1px rgba(255, 255, 255, 0.95),
+    0 0 16px 3px rgba(255, 250, 240, 0.55);
+  opacity: var(--ceiling-led-opacity);
+}
+
+.ceiling-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64%;
+  height: 3px;
+  background: var(--track-color);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.track-spot {
+  position: absolute;
+  top: 64%;
+  width: 0;
+  height: 0;
+}
+
+.track-spot-stem {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 6px;
+  background: var(--track-color);
+}
+
+/* Lamp head seen from the room, tilted 30° toward the wall */
+.track-spot-head {
+  position: absolute;
+  left: -5px;
+  top: 5px;
+  width: 10px;
+  height: 9px;
+  border-radius: 2px 2px 4px 4px;
+  background: var(--fixture-color);
+  transform-origin: 50% 0;
+  transform: rotate(var(--spot-yaw, 0deg));
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.12),
+    0 3px 6px -2px rgba(0, 0, 0, 0.25);
+}
+
+/* Lens glow at the wall-facing end (recessed anti-glare snoot lip) */
+.track-spot-head::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(255, 236, 200, calc(0.92 * var(--spot-intensity, 1)));
+  box-shadow: 0 1px 6px 2px rgba(255, 226, 180, calc(0.52 * var(--spot-intensity, 1)));
+}
+
+html[data-theme='dark-gallery'] .track-spot-head {
+  box-shadow:
+    inset 0 -1px 0 rgba(248, 247, 242, 0.09),
+    0 2px 5px -2px rgba(0, 0, 0, 0.7);
+}
+
+html[data-theme='dark-gallery'] .track-spot-head::after {
+  background: rgba(252, 250, 245, calc(0.54 * var(--spot-intensity, 1)));
+  box-shadow: 0 1px 4px 1px rgba(245, 244, 238, calc(0.24 * var(--spot-intensity, 1)));
+}
+

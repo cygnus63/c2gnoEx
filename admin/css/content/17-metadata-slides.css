@@ -1,0 +1,233 @@
+/* ── Metadata Inline Slides (Title / Statement / Credits) ── */
+.metadata-slide {
+  display: grid;
+  align-content: center;
+  gap: clamp(.65rem, 2vw, 1.25rem);
+  width: 100%;
+  min-width: 0;
+  min-height: 18rem;
+  aspect-ratio: 16 / 9;
+  padding: clamp(1rem, 5vw, 3.5rem);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: radial-gradient(ellipse at 50% 30%, var(--wall-lit), var(--wall-base) 72%, var(--wall-edge));
+  color: var(--text-primary);
+  container-type: inline-size;
+  color-scheme: light;
+}
+
+.metadata-slide[data-theme='dark-gallery'] {
+  color-scheme: dark;
+}
+
+.metadata-slide .metadata-input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: .25rem .35rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  box-shadow: none;
+  transition: none;
+}
+
+.metadata-slide textarea.metadata-input {
+  resize: none;
+  field-sizing: content;
+}
+
+.metadata-slide .metadata-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.metadata-slide .metadata-input:is(:hover, :focus) {
+  border-color: var(--text-muted);
+  background-color: var(--wall-lit);
+  box-shadow: none;
+}
+
+.metadata-slide .metadata-input:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 1px;
+}
+
+.metadata-lines {
+  position: relative;
+  min-width: 0;
+}
+
+.metadata-lines .metadata-input:not(:focus, [aria-invalid='true']) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: text;
+}
+
+.metadata-lines:has(.metadata-input:is(:focus, [aria-invalid='true'])) .metadata-line-display {
+  display: none;
+}
+
+.metadata-lines:hover .metadata-line-display {
+  outline: 1px dashed var(--text-muted);
+}
+
+.metadata-line-display {
+  padding: .25rem .35rem;
+  overflow-wrap: anywhere;
+}
+
+.metadata-line-display.is-placeholder {
+  color: var(--text-secondary);
+  font: .8rem/1.5 var(--font-sans);
+}
+
+.metadata-line,
+.metadata-paragraph {
+  display: block;
+}
+
+.metadata-paragraph + .metadata-paragraph {
+  margin-top: .85em;
+}
+
+.metadata-title-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+}
+
+:is(.metadata-slide, .title-style-sample) .title-wall-display {
+  font: var(--exhibit-title-slant, normal) var(--exhibit-title-weight, 700) var(--title-sample-size, clamp(1.5rem, 10cqi, 6rem)) / var(--exhibit-title-leading, 1) var(--exhibit-title-font, var(--font-display));
+  letter-spacing: var(--exhibit-title-tracking, -.025em);
+  text-transform: var(--exhibit-title-case, none);
+  color: var(--exhibit-title-ink, var(--text-primary));
+}
+
+.metadata-slide .title-wall-display textarea {
+  min-height: 2lh;
+}
+
+:is(.metadata-slide, .title-style-sample) .exhibition-title-line {
+  display: block;
+}
+
+:is(.metadata-slide, .title-style-sample) .exhibition-title-line + .exhibition-title-line {
+  padding-inline-start: var(--exhibit-line-indent, 0);
+  font-size: var(--exhibit-line-size, 1em);
+  color: var(--exhibit-line-ink, inherit);
+}
+
+.metadata-sidemeta,
+.metadata-title-sub {
+  color: var(--text-secondary);
+  font: .82rem/1.5 var(--exhibit-detail-font, var(--font-sans));
+}
+
+.metadata-title-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem 1rem;
+}
+
+.metadata-title-sub input {
+  width: min(100%, 15rem);
+  field-sizing: content;
+}
+
+.metadata-title-sub input:first-child {
+  color: var(--text-primary);
+  font: var(--exhibit-korean-weight, 500) clamp(1rem, 3cqi, 1.5rem)/1.4 var(--exhibit-korean-font, var(--font-serif));
+  letter-spacing: var(--exhibit-korean-tracking, -.01em);
+}
+
+.metadata-statement {
+  display: grid;
+  gap: .6rem;
+  width: min(100%, 34rem);
+  justify-self: center;
+}
+
+.metadata-kicker {
+  padding-inline: .35rem;
+  color: var(--text-muted);
+  font: .68rem var(--font-mono);
+  letter-spacing: .14em;
+}
+
+.metadata-statement-heading {
+  font-size: clamp(1.15rem, 3.5cqi, 1.6rem);
+  font-weight: 500;
+}
+
+.metadata-statement .metadata-lines {
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.metadata-statement .metadata-lines textarea:focus {
+  min-height: 5rem;
+}
+
+.metadata-statement-quote {
+  border-inline-start: 2px solid var(--metadata-accent);
+  font: 1.1rem/1.5 var(--font-serif);
+}
+
+.metadata-signature {
+  display: flex;
+  align-items: baseline;
+  padding-inline: .35rem;
+  color: var(--text-secondary);
+  font-size: .8rem;
+}
+
+.metadata-slide--credits {
+  text-align: center;
+}
+
+.metadata-slide--credits > textarea {
+  font: clamp(1.1rem, 3.5cqi, 1.65rem)/1.55 var(--font-serif);
+}
+
+.metadata-credit-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: .83rem;
+  color: var(--text-secondary);
+}
+
+.metadata-credit-line input {
+  width: min(100%, 12rem);
+  field-sizing: content;
+}
+
+.metadata-credit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem 1.5rem;
+  font-size: .78rem;
+}
+
+.metadata-credit-actions span {
+  border-block-end: 1px solid var(--text-muted);
+}
+
+@container (max-width: 27rem) {
+  .metadata-title-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+  }
+}
+

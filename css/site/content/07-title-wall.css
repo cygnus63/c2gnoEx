@@ -1,0 +1,104 @@
+/* ==========================================================================
+   STATION 0: GIANT TITLE WALL (Reference Photo 3)
+   ========================================================================== */
+
+.station-title-wall {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(100%, 900px);
+}
+
+.title-wall-row {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(16px, 2.5vw, 30px);
+  flex-wrap: wrap;
+}
+
+.title-wall-display {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(25px, min(10vw, 17svh), 114px);
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme='dark-gallery'] .title-wall-display {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.72),
+    0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.title-wall-sidemeta {
+  margin-top: 0.32em;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: clamp(11px, 1vw, 12.5px);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+html[data-theme='dark-gallery'] .title-wall-sidemeta {
+  color: var(--text-secondary);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.title-wall-sub {
+  margin-top: 22px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+html[data-theme='dark-gallery'] .title-wall-sub {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.title-wall-korean {
+  font-size: clamp(17px, 2vw, 24px);
+  color: var(--text-primary);
+}
+
+/* The archive and title wall share each exhibition's typography and ink. */
+:is(.meta-title-en, .title-wall-display) {
+  font-family: var(--exhibit-title-font, var(--font-display));
+  font-weight: var(--exhibit-title-weight, 700);
+  font-style: var(--exhibit-title-slant, normal);
+  line-height: var(--exhibit-title-leading, 1);
+  letter-spacing: var(--exhibit-title-tracking, -0.025em);
+  text-transform: var(--exhibit-title-case, none);
+  color: var(--exhibit-title-ink, var(--text-primary));
+}
+
+.exhibition-title-line {
+  display: block;
+}
+
+.exhibition-title-line + .exhibition-title-line {
+  padding-inline-start: var(--exhibit-line-indent, 0);
+  font-size: var(--exhibit-line-size, 1em);
+  color: var(--exhibit-line-ink, inherit);
+}
+
+:is(.meta-title-kr, .title-wall-korean) {
+  font-family: var(--exhibit-korean-font, var(--font-serif));
+  font-weight: var(--exhibit-korean-weight, 500);
+  letter-spacing: var(--exhibit-korean-tracking, -0.01em);
+}
+
+:is(.title-wall-sidemeta, .title-wall-sub > span:last-child) {
+  font-family: var(--exhibit-detail-font, var(--font-sans));
+}
+
+.poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal {
+  border-bottom-color: var(--exhibit-action-ink, var(--exhibit-line-ink, var(--exhibit-title-ink, var(--archive-action-border))));
+}
+

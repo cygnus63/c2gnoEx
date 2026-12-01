@@ -1,0 +1,101 @@
+/* ==========================================================================
+   ARTWORK STATIONS (MIXED LAYOUTS + FRAMELESS CANVAS PRINTS + PLACARD)
+   ========================================================================== */
+
+.station-artwork-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 14px clamp(18px, 2.2vw, 32px);
+  width: max-content;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.artwork-collection {
+  display: grid;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  justify-items: center;
+}
+
+.layout-single-hero {
+  --hero-h: min(65vh, 590px);
+  --hero-w: min(calc(var(--hero-h) * var(--panel-ratio)), 56vw, 720px);
+}
+
+.layout-single-hero .artwork-collection {
+  grid-template-columns: var(--hero-w);
+}
+
+.layout-single-hero .artwork-panel {
+  width: var(--hero-w);
+  height: calc(var(--hero-w) / var(--panel-ratio));
+}
+
+.layout-diptych {
+  --panel-h: min(50vh, 440px);
+  --panel-w: min(26vw, 330px, calc(var(--panel-h) * var(--panel-ratio)));
+}
+
+.layout-diptych .artwork-collection {
+  grid-template-columns: repeat(2, var(--panel-w));
+  gap: 24px;
+}
+
+.layout-diptych .artwork-panel {
+  width: var(--panel-w);
+  height: calc(var(--panel-w) / var(--panel-ratio));
+}
+
+.layout-triptych {
+  --panel-h: min(44vh, 370px);
+  --panel-w: min(19vw, 240px, calc(var(--panel-h) * var(--panel-ratio)));
+}
+
+.layout-triptych .artwork-collection {
+  grid-template-columns: repeat(3, var(--panel-w));
+  gap: 20px;
+}
+
+.layout-triptych .artwork-panel {
+  width: var(--panel-w);
+  height: calc(var(--panel-w) / var(--panel-ratio));
+}
+
+.layout-grid-3x3 {
+  --panel-h: min(19.5vh, 174px);
+  --panel-w: calc(var(--panel-h) * 4 / 5);
+}
+
+.layout-grid-3x3 .artwork-collection {
+  grid-template-columns: repeat(3, var(--panel-w));
+  gap: 14px;
+}
+
+.layout-grid-3x3 .artwork-panel {
+  width: var(--panel-w);
+  height: var(--panel-h);
+}
+
+.layout-grid-2x4 {
+  --panel-w: min(calc(min(27.5vh, 244px) * 3 / 4), calc((100vw - 360px) / 4));
+  --panel-h: calc(var(--panel-w) * 4 / 3);
+}
+
+.layout-grid-2x4 .artwork-collection {
+  grid-template-columns: repeat(4, var(--panel-w));
+  gap: 16px;
+}
+
+.layout-grid-2x4 .artwork-panel {
+  width: var(--panel-w);
+  height: var(--panel-h);
+}
+

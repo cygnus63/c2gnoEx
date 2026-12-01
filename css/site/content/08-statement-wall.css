@@ -1,0 +1,73 @@
+/* ==========================================================================
+   STATION 1: DIRECT-ON-WALL ARTIST STATEMENT (Zero Boxes / Cards)
+   ========================================================================== */
+
+.station-statement-wall {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.statement-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.statement-heading {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.statement-paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 14.5px;
+  line-height: 1.9;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-secondary);
+}
+
+.statement-paragraphs p {
+  margin: 0;
+}
+
+.statement-quote {
+  margin: 6px 0 0;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--station-accent, var(--accent-color));
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16.5px;
+  line-height: 1.75;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.statement-signature {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+html[data-theme='dark-gallery'] .station-statement-wall {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
+}
+

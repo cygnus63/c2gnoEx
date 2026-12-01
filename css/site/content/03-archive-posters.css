@@ -1,0 +1,362 @@
+/* ==========================================================================
+   STAGE 1: HORIZONTAL ARCHIVE POSTER CAROUSEL
+   ========================================================================== */
+
+#archive-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse 78% 60% at 50% 34%, var(--wall-lit) 0%, var(--wall-base) 58%, var(--wall-edge) 100%);
+  color: var(--archive-text);
+  padding: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px)) clamp(24px, 5vw, 64px) clamp(22px, 3.2vw, 40px);
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.32s,
+    background-color 0.38s ease,
+    color 0.28s ease;
+}
+
+#archive-stage > .wall-grain-overlay {
+  z-index: 1;
+  height: var(--archive-wall-h, 100%);
+}
+
+#archive-stage > .station-ceiling {
+  z-index: 2;
+}
+
+.archive-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--archive-topbar-text);
+  transition: color 0.32s ease;
+}
+
+.archive-main {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(260px, 0.72fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 68px);
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.archive-poster-display {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.poster-stack-arena {
+  --arena-padding: 36px;
+  --arena-right-fade: 26%;
+  --arena-horizontal-mask: linear-gradient(
+    to right,
+    transparent,
+    #000 4%,
+    #000 calc(100% - var(--arena-right-fade)),
+    rgba(0, 0, 0, 0.94) calc(100% - var(--arena-right-fade) * 0.8),
+    rgba(0, 0, 0, 0.5) calc(100% - var(--arena-right-fade) * 0.5),
+    rgba(0, 0, 0, 0.06) calc(100% - var(--arena-right-fade) * 0.2),
+    transparent
+  );
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: var(--arena-padding) 0;
+  outline: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-mask-image: var(--arena-horizontal-mask);
+  /* Fade the shadow inside the bottom padding before overflow clips it. */
+  mask-image:
+    var(--arena-horizontal-mask),
+    linear-gradient(to bottom, #000 calc(100% - var(--arena-padding)), transparent);
+  mask-composite: intersect;
+}
+
+.poster-track {
+  --poster-w: min(42cqw, 38vh, 350px);
+  --poster-gap: clamp(12px, 2.2cqw, 20px);
+  display: flex;
+  align-items: center;
+  gap: var(--poster-gap);
+  width: max-content;
+  will-change: transform;
+  transition: transform var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poster-track.is-dragging,
+.poster-track.is-snapping {
+  transition: none !important;
+}
+
+.poster-card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 var(--poster-w);
+  width: var(--poster-w);
+  aspect-ratio: 2 / 3;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--poster-card-bg);
+  box-shadow: var(--poster-shadow);
+  filter:
+    blur(var(--card-blur, 0px))
+    brightness(var(--card-brightness, 1))
+    saturate(var(--card-saturate, 1));
+  opacity: var(--card-opacity, 1);
+  transition:
+    filter var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 529ms ease,
+    box-shadow 529ms ease,
+    background-color 0.38s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.poster-card.is-dragging,
+.poster-card[data-offset='0'],
+.poster-card[data-offset='-1'],
+.poster-card[data-offset='1'] {
+  will-change: filter, opacity;
+}
+
+.poster-card.is-dragging,
+.poster-card.is-snapping {
+  transition: none !important;
+}
+
+.poster-card[data-offset='0'] {
+  --card-blur: 0px;
+  --card-brightness: 1;
+  --card-saturate: 1;
+  --card-opacity: 1;
+  z-index: 3;
+  cursor: grab;
+  box-shadow: var(--poster-shadow-active);
+}
+
+html[data-theme='warm-gallery'] .poster-card[data-offset='0'] {
+  box-shadow:
+    0 2px 5px rgba(46, 37, 27, 0.13),
+    0 10px 22px -4px rgba(46, 37, 27, 0.18);
+}
+
+.poster-card[data-offset='0']:active {
+  cursor: grabbing;
+}
+
+.poster-card[data-offset='-1'],
+.poster-card[data-offset='1'] {
+  --card-blur: 1.6px;
+  --card-brightness: var(--poster-side-brightness);
+  --card-saturate: var(--poster-side-saturate);
+  --card-opacity: var(--poster-side-opacity);
+  z-index: 2;
+  cursor: pointer;
+}
+
+.poster-card[data-offset='-1']:hover:not(.is-dragging),
+.poster-card[data-offset='1']:hover:not(.is-dragging) {
+  --card-blur: 0.8px;
+  --card-brightness: var(--poster-side-hover-brightness);
+  --card-saturate: var(--poster-side-hover-saturate);
+  --card-opacity: var(--poster-side-hover-opacity);
+}
+
+.poster-card[data-offset='hidden'] {
+  --card-blur: 2.4px;
+  --card-brightness: var(--poster-hidden-brightness);
+  --card-saturate: var(--poster-hidden-saturate);
+  --card-opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* Same physical GalleryLighting spotlight field mapped onto each poster card:
+   ::before applies mesopic desaturation in low-lux zones (equivalent to .station-art-desat)
+   ::after  applies incident-light Lambertian shading (equivalent to .station-art-light) */
+.poster-card::before,
+.poster-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--archive-strip-w, 100%);
+  height: 100%;
+  pointer-events: none;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transform: translate3d(var(--card-light-ox, 0px), 0, 0);
+  transition: transform var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poster-card::before {
+  z-index: 1;
+  display: none;
+  background-image: var(--archive-art-desat-map, none);
+  mix-blend-mode: saturation;
+}
+
+html[data-theme='dark-gallery'] .poster-card::before {
+  display: block;
+}
+
+.poster-card::after {
+  z-index: 2;
+  background-image: var(--archive-art-light-map, none);
+  mix-blend-mode: multiply;
+}
+
+.poster-card.is-dragging::before,
+.poster-card.is-dragging::after,
+.poster-card.is-snapping::before,
+.poster-card.is-snapping::after {
+  transition: none !important;
+}
+
+.poster-meta-panel {
+  display: grid;
+  min-width: 0;
+  container-type: inline-size;
+  text-align: left;
+  gap: 28px;
+}
+
+.poster-meta-copy {
+  display: grid;
+  align-content: safe end;
+  gap: 8px;
+  min-block-size: 11.5rem;
+  overflow-wrap: anywhere;
+}
+
+.meta-title-en {
+  margin: 0;
+  font-size: clamp(30px, 16cqi, 64px);
+  transition: color 0.32s ease;
+}
+
+.meta-title-kr {
+  margin: 0;
+  font-size: 16.5px;
+  color: var(--archive-title-kr);
+  transition: color 0.32s ease;
+}
+
+.meta-title-en + .meta-title-kr {
+  margin-block-start: 8px;
+}
+
+.meta-byline {
+  margin: 4px 0 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  transition: color 0.32s ease;
+}
+
+.poster-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 28px;
+}
+
+.btn-enter-minimal {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--archive-action-border);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--archive-title-en);
+  transition: border-color 0.25s ease, gap 0.25s ease, color 0.32s ease;
+}
+
+.btn-enter-minimal:hover {
+  border-color: var(--archive-action-border-hover);
+  color: rgba(244, 244, 242, 0.92);
+  gap: 14px;
+}
+
+html:not([data-theme='dark-gallery']) .btn-enter-minimal:hover {
+  color: var(--archive-title-en);
+}
+
+html[data-theme='dark-gallery'] .poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal {
+  border-bottom-color: var(--archive-action-border);
+}
+
+html[data-theme='dark-gallery'] .poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal:hover {
+  border-bottom-color: var(--archive-action-border-hover);
+}
+
+.poster-arrows {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.archive-counter {
+  color: var(--archive-topbar-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  transition: color 0.32s ease;
+}
+
+#archive-stage.is-browsing-posters :focus-visible {
+  outline: none;
+}
+
+#archive-stage:not(.is-browsing-posters) .archive-main:has(.poster-stack-arena:focus-visible) :is(.archive-counter, #archive-load-message) {
+  background-color: var(--archive-text);
+  color: var(--archive-bg);
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  #archive-stage:not(.is-browsing-posters) .archive-main:has(.poster-stack-arena:focus-visible) :is(.archive-counter, #archive-load-message) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+.btn-bare-arrow {
+  font-size: 16px;
+  color: var(--archive-arrow);
+  padding: 4px;
+  transition: color 0.2s ease;
+}
+
+.btn-bare-arrow:hover {
+  color: var(--archive-arrow-hover);
+}
+

@@ -1,0 +1,53 @@
+/* ── Room Switcher Strip ─────────────────────────────────── */
+.room-switcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1.5px solid transparent;
+}
+
+.room-pill:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.room-pill[aria-current="true"] {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+
+.room-pill[aria-invalid="true"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.room-pill[aria-current="true"][aria-invalid="true"] {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.room-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+

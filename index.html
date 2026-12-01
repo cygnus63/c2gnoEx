@@ -17,10 +17,30 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@400;500&display=swap"
   />
-  <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/theme.css" />
-  <link rel="stylesheet" href="css/placard.css" />
-  <link rel="stylesheet" href="css/styles.css?v=poster-2x3" />
+  <script src="js/shared/theme.js"></script>
+  <link rel="stylesheet" href="css/shared/theme.css" />
+  <link rel="stylesheet" href="css/shared/placard.css" />
+  <!-- Site styles: the numeric prefix is the cascade order. Keep these links in this exact order.
+       content/ = exhibition content that changes often · shell/ = stable frame and responsive overrides -->
+  <link rel="stylesheet" href="css/site/shell/01-tokens.css" />
+  <link rel="stylesheet" href="css/site/shell/02-base.css" />
+  <link rel="stylesheet" href="css/site/content/03-archive-posters.css" />
+  <link rel="stylesheet" href="css/site/shell/04-stage-transition.css" />
+  <link rel="stylesheet" href="css/site/shell/05-gallery-hall.css" />
+  <link rel="stylesheet" href="css/site/shell/06-gallery-lighting.css" />
+  <link rel="stylesheet" href="css/site/content/07-title-wall.css" />
+  <link rel="stylesheet" href="css/site/content/08-statement-wall.css" />
+  <link rel="stylesheet" href="css/site/content/09-artwork-layouts.css" />
+  <link rel="stylesheet" href="css/site/content/10-canvas-prints.css" />
+  <link rel="stylesheet" href="css/site/content/11-wall-placard.css" />
+  <link rel="stylesheet" href="css/site/content/12-credits-wall.css" />
+  <link rel="stylesheet" href="css/site/shell/13-gallery-navigation.css" />
+  <link rel="stylesheet" href="css/site/shell/14-placard-zoom-controls.css" />
+  <link rel="stylesheet" href="css/site/shell/15-lightbox.css" />
+  <link rel="stylesheet" href="css/site/shell/16-responsive.css" />
+  <link rel="stylesheet" href="css/site/shell/17-theme-transition-motion.css" />
+  <link rel="stylesheet" href="css/site/shell/18-load-state.css" />
+  <link rel="stylesheet" href="css/site/content/19-positioned-layout.css" />
 </head>
 <body class="view-archive">
   <!-- =========================================================
@@ -157,15 +177,16 @@
     </div>
   </div>
 
-  <script src="js/art-fallback.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/placard.js"></script>
-  <script src="js/exhibition-store.js"></script>
-  <script src="js/poster-stack.js"></script>
-  <script src="js/entrance.js"></script>
-  <script src="js/placard-zoom.js"></script>
-  <script src="js/gallery-lighting.js"></script>
-  <script src="js/gallery.js"></script>
+  <script src="js/common/art-fallback.js"></script>
+  <script src="js/common/view-utils.js"></script>
+  <script src="js/shared/layout.js"></script>
+  <script src="js/shared/placard.js"></script>
+  <script src="js/data/exhibition-store.js"></script>
+  <script src="js/archive/poster-stack.js"></script>
+  <script src="js/gallery/entrance.js"></script>
+  <script src="js/gallery/placard-zoom.js"></script>
+  <script src="js/gallery/gallery-lighting.js"></script>
+  <script src="js/gallery/gallery.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

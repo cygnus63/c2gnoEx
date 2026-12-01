@@ -1,0 +1,68 @@
+/* ── Artwork Detail Cards ────────────────────────────────── */
+details {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  user-select: none;
+}
+
+details > div {
+  margin-top: 16px;
+}
+
+.artwork-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artwork-list > li {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.artwork-list > li > .row.between {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.artwork-list > li h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.artwork-actions {
+  gap: 8px;
+}
+
+.artwork-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.room-artwork-actions {
+  justify-content: flex-start;
+}
+
+.room-danger-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+

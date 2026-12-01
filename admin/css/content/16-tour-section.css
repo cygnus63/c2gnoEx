@@ -1,0 +1,150 @@
+/* ── Tour Section (c2gno accordion cards) ────────────────── */
+.tour {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour > li {
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.tour > li:hover {
+  box-shadow: var(--shadow-sm);
+  border-color: var(--line-strong);
+}
+
+.tour > li > .row.between {
+  padding: 12px 16px;
+  gap: 12px;
+}
+
+.tour-step {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.tour-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-step .tour-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.tour-step .tour-grip:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.tour-step > button:last-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tour-step > button:last-child:hover {
+  background: var(--surface-2);
+}
+
+.tour-step > button[aria-current="true"] {
+  background: var(--accent-soft);
+}
+
+.tour-slide-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-slide-toggle::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+  transition: transform var(--transition);
+}
+
+.tour-slide-toggle[aria-expanded='true']::after {
+  transform: rotate(225deg);
+}
+
+.order-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tour > .is-dragging {
+  opacity: 0.45;
+  border-color: var(--ink);
+}
+
+.is-dragging .tour-grip {
+  cursor: grabbing;
+}
+
+.tour > [data-drop-edge]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--ink);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.tour > [data-drop-edge="before"]::after { top: 0; }
+.tour > [data-drop-edge="after"]::after { bottom: 0; }
+
+.tour-slide {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+  background: var(--surface-2);
+  border-top: 1.5px solid var(--line);
+}
+

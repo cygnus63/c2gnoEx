@@ -17,12 +17,37 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@400;500&display=swap"
   />
-  <script src="/js/theme.js"></script>
-  <link rel="stylesheet" href="/css/theme.css">
-  <link rel="stylesheet" href="/css/placard.css">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="/js/layout.js"></script>
-  <script defer src="/js/placard.js"></script>
+  <script src="/js/shared/theme.js"></script>
+  <link rel="stylesheet" href="/css/shared/theme.css">
+  <link rel="stylesheet" href="/css/shared/placard.css">
+  <!-- Admin styles: the numeric prefix is the cascade order. Keep these links in this exact order.
+       content/ = dashboard and editor screens that change often · shell/ = stable frame and shared controls -->
+  <link rel="stylesheet" href="css/shell/01-tokens.css">
+  <link rel="stylesheet" href="css/shell/02-reset.css">
+  <link rel="stylesheet" href="css/shell/03-app-frame.css">
+  <link rel="stylesheet" href="css/shell/04-login.css">
+  <link rel="stylesheet" href="css/shell/05-section-header.css">
+  <link rel="stylesheet" href="css/shell/06-forms.css">
+  <link rel="stylesheet" href="css/shell/07-buttons.css">
+  <link rel="stylesheet" href="css/shell/08-status-messages.css">
+  <link rel="stylesheet" href="css/shell/09-tabs.css">
+  <link rel="stylesheet" href="css/content/10-dashboard-toolbar.css">
+  <link rel="stylesheet" href="css/content/11-dashboard-posters.css">
+  <link rel="stylesheet" href="css/shell/12-toggle-group.css">
+  <link rel="stylesheet" href="css/content/13-backup-restore.css">
+  <link rel="stylesheet" href="css/content/14-media-upload.css">
+  <link rel="stylesheet" href="css/content/15-editor-view.css">
+  <link rel="stylesheet" href="css/content/16-tour-section.css">
+  <link rel="stylesheet" href="css/content/17-metadata-slides.css">
+  <link rel="stylesheet" href="css/content/18-visual-choices.css">
+  <link rel="stylesheet" href="css/content/19-room-switcher.css">
+  <link rel="stylesheet" href="css/content/20-room-layout-editor.css">
+  <link rel="stylesheet" href="css/content/21-artwork-cards.css">
+  <link rel="stylesheet" href="css/shell/22-dialogs.css">
+  <link rel="stylesheet" href="css/shell/23-toast.css">
+  <link rel="stylesheet" href="css/shell/24-responsive.css">
+  <script defer src="/js/shared/layout.js"></script>
+  <script defer src="/js/shared/placard.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>

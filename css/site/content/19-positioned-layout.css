@@ -1,0 +1,52 @@
+/* The same proportional artwork wall is used in preview and public viewing. */
+.exhibit-station:has(.layout-positioned) {
+  container-type: size;
+}
+
+.exhibit-station .station-artwork-stage.layout-positioned {
+  position: relative;
+  display: block;
+  flex: none;
+  width: min(94cqw, 93cqh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.layout-positioned .artwork-collection {
+  display: contents;
+}
+
+.station-artwork-stage.layout-positioned :is(.artwork-panel, .wall-label) {
+  position: absolute;
+  inset: var(--box-y) auto auto var(--box-x);
+  width: var(--box-w);
+  height: var(--box-h);
+  aspect-ratio: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  zoom: 1;
+}
+
+.station-artwork-stage.layout-positioned .wall-label {
+  padding: 0;
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .station-artwork-stage:not(.layout-positioned) {
+    --available-art-height: max(84px, calc(100svh - var(--floor-height) - 106px - var(--wall-label-height, 68px)));
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .layout-single-hero {
+    --hero-h: min(46vh, 380px, var(--available-art-height));
+  }
+}
+
+@media (max-width: 599px) {
+  .exhibit-station .station-artwork-stage.layout-positioned {
+    width: min(94cqw, 93cqh * 4 / 5);
+    aspect-ratio: 4 / 5;
+  }
+}

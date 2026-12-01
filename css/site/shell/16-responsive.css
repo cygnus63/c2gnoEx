@@ -1,0 +1,276 @@
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+@media (max-width: 1032px) {
+  #archive-stage {
+    overflow-y: auto;
+  }
+
+  .archive-main {
+    flex: 1 0 auto;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-content: center;
+  }
+
+  .poster-stack-arena {
+    --arena-padding: 24px;
+    --arena-right-fade: 12%;
+  }
+
+  .poster-track {
+    --poster-w: min(72cqw, 37svh, 320px);
+    --poster-gap: 14px;
+  }
+
+  .poster-meta-panel {
+    text-align: center;
+  }
+
+  [data-title-style='light-section'] .meta-title-en {
+    justify-self: center;
+    text-align: left;
+  }
+
+  .poster-actions {
+    justify-content: center;
+  }
+
+  .exhibit-station {
+    padding: 58px 20px 34px;
+  }
+
+  .exhibit-station[data-type='title'],
+  .exhibit-station[data-type='statement'],
+  .exhibit-station[data-type='credits'] {
+    padding-inline: clamp(28px, 8.5vw, 48px);
+  }
+
+  .station-statement-wall {
+    max-height: 100%;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  .station-artwork-stage {
+    --available-art-height: max(84px, calc(100svh - var(--floor-height) - 162px));
+    column-gap: 18px;
+  }
+
+  .artwork-collection {
+    isolation: isolate;
+  }
+
+  .layout-single-hero {
+    --hero-h: min(46vh, 380px);
+    --hero-w: min(calc(var(--hero-h) * var(--panel-ratio)), 82vw);
+  }
+
+  .layout-diptych .artwork-collection {
+    width: min(88vw, 350px, calc(var(--available-art-height) * var(--panel-ratio) * 2 + 12px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .layout-diptych .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-triptych .artwork-collection {
+    width: min(90vw, 360px, calc(var(--available-art-height) * var(--panel-ratio) * 3 + 16px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-triptych .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-grid-3x3 .artwork-collection {
+    width: min(86vw, 340px, calc(var(--available-art-height) * 0.8 + 3.2px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-grid-3x3 .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .layout-grid-2x4 .artwork-collection {
+    width: min(88vw, 352px, calc(var(--available-art-height) * 1.5 + 12px));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-grid-2x4 .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+
+  .wall-edge-arrow {
+    display: none;
+  }
+}
+
+@media (600px <= width <= 1100px) and (min-height: 550px),
+       (1100px < width <= 1600px) and (min-height: 550px) and (any-pointer: coarse) {
+  .exhibit-station[data-type='artwork'] {
+    container-type: size;
+  }
+
+  .station-artwork-stage {
+    /* Size prints from the wall's shorter side, with space for the placard. */
+    --panel-gap: clamp(8px, 1.5cqmin, 16px);
+    --collection-width: min(100cqw, calc(var(--collection-scale) * 100cqmin));
+    --collection-height: calc(100cqh - max(74px, var(--wall-label-height, 0px) + 14px));
+    --panel-w: min(
+      calc((var(--collection-width) - (var(--columns) - 1) * var(--panel-gap)) / var(--columns)),
+      calc((var(--collection-height) - (var(--rows) - 1) * var(--panel-gap)) / var(--rows) * var(--panel-ratio))
+    );
+  }
+
+  .station-artwork-stage .artwork-collection {
+    width: fit-content;
+    grid-template-columns: repeat(var(--columns), var(--panel-w));
+    gap: var(--panel-gap);
+    isolation: isolate;
+  }
+
+  .station-artwork-stage .artwork-panel {
+    width: var(--panel-w);
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-single-hero {
+    --columns: 1;
+    --rows: 1;
+    --collection-scale: 0.58;
+  }
+
+  .layout-diptych {
+    --columns: 2;
+    --rows: 1;
+    --collection-scale: 0.84;
+  }
+
+  .layout-triptych {
+    --columns: 3;
+    --rows: 1;
+    --collection-scale: 0.98;
+  }
+
+  .layout-grid-3x3 {
+    --columns: 3;
+    --rows: 3;
+    --collection-scale: 0.78;
+  }
+
+  .layout-grid-2x4 {
+    --columns: 4;
+    --rows: 2;
+    --collection-scale: 1;
+  }
+
+  .lightbox-canvas-wrap {
+    --lightbox-gap: clamp(12px, 2vw, 24px);
+    --lightbox-nav-width: 36px;
+    gap: var(--lightbox-gap);
+  }
+
+  .lightbox-nav-btn {
+    flex: 0 0 var(--lightbox-nav-width);
+  }
+
+  .lightbox-canvas-print img {
+    max-width: min(88vmin, calc(100vw - 48px - 2 * (var(--lightbox-nav-width) + var(--lightbox-gap))), 940px);
+    max-height: min(76svh, calc(100svh - 112px));
+  }
+}
+
+@media (900px <= width <= 1032px) and (orientation: landscape) {
+  #archive-stage {
+    padding: calc(var(--ceiling-h) + clamp(10px, 1.6svh, 18px)) 4vw clamp(18px, 3.5svh, 28px);
+  }
+
+  .archive-topbar {
+    font-size: 13px;
+  }
+
+  .btn-theme-toggle {
+    width: 96px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+
+  .theme-toggle-icon,
+  .theme-toggle-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .archive-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: clamp(48px, 6vw, 64px);
+  }
+
+  .poster-track {
+    --poster-w: min(74cqw, 45svh, 365px);
+    --poster-gap: 18px;
+  }
+
+  .poster-meta-panel {
+    text-align: left;
+  }
+
+  .poster-meta-copy {
+    min-block-size: 13rem;
+  }
+
+  .meta-title-en {
+    font-size: clamp(40px, 21cqi, 74px);
+  }
+
+  [data-title-style='light-section'] .meta-title-en {
+    justify-self: start;
+  }
+
+  [data-title-style='nocturne'] .meta-title-en {
+    font-size: clamp(40px, 17cqi, 67px);
+    letter-spacing: 0.018em;
+  }
+
+  .meta-title-kr {
+    font-size: 21px;
+  }
+
+  .meta-byline {
+    font-size: 15px;
+  }
+
+  .poster-actions {
+    justify-content: flex-start;
+  }
+
+  .btn-enter-minimal {
+    font-size: 16px;
+  }
+
+  .archive-counter {
+    font-size: 13px;
+  }
+
+  .btn-bare-arrow {
+    font-size: 20px;
+    padding: 6px;
+  }
+}
+

@@ -1,6 +1,23 @@
-import { button, element, iconButton, label, section, setButtonIcon, visualChoices } from './dom.js';
+import {
+  bindActivationKeys, bindFileDrop, button, element, iconButton, iconPaths, label, makeIconSvg, section, setButtonIcon,
+  visualChoices
+} from './dom.js';
 import { layoutEditor } from './layout-editor.js';
 import { bindTourOrder } from './tour-order.js';
+import { showToast } from './toast.js';
+import { formatBytes } from './format.js';
+import { parseApiError } from './api-errors.js';
+import { fieldIssues } from './validation.js';
+import {
+  BACKUP_TOO_LARGE_MESSAGE, CLOSE_PREVIEW_MESSAGE, DEFAULT_ACCENT_COLOR, DEFAULT_WALL_THEME, DIRTY_LABEL, DRAFT_LABEL,
+  DRAFT_PREVIEW_MESSAGE, LINES_MAX_LENGTH, MAX_BACKUP_BYTES, MAX_PANELS_PER_STATION, MAX_PHOTO_BYTES, MAX_STATIONS,
+  MEDIA_EVENT, PHOTO_TOO_LARGE_MESSAGE, PUBLISHED_LABEL, REQUEST_DRAFT_PREVIEW_MESSAGE, TEXT_MAX_LENGTH,
+  UNTITLED_EXHIBITION, photoTypes, stepNames, titleStyles, wallThemes
+} from './constants.js';
+
+// ---------------------------------------------------------------------------
+// DOM references and page globals
+// ---------------------------------------------------------------------------
 
 const $ = (selector) => document.querySelector(selector);
 const appShell = $('#app-shell');
@@ -31,21 +48,6 @@ const layout = window.GalleryLayout;
 const theme = window.ArchiveTheme;
 const themeToggles = [$('#admin-theme-toggle'), $('#login-theme-toggle')].filter(Boolean);
 
-let toastTimer = null;
-function showToast(text, type = 'success') {
-  let toast = $('#admin-toast');
-  if (!toast) {
-    toast = element('div', { id: 'admin-toast' });
-    toast.setAttribute('role', 'status');
-    document.body.append(toast);
-  }
-  toast.textContent = text;
-  toast.classList.toggle('is-error', type === 'error');
-  requestAnimationFrame(() => toast.classList.add('is-visible'));
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
-}
-
 function initThemeToggle() {
   const syncButtons = (preset) => {
     for (const toggleBtn of themeToggles) theme.updateButton(toggleBtn, preset);
@@ -57,11 +59,10 @@ function initThemeToggle() {
   theme.onPreferenceChange((preset) => syncButtons(theme.apply(preset, { persist: false })));
 }
 
-const stepNames = { title: '제목 벽과 전시 스타일', statement: '작가의 말', artwork: '전시실', credits: '크레딧' };
-const titleStyles = { '': '기본', coastal: '해안', water: '물결', 'light-section': '건축', nocturne: '야간' };
-const wallThemes = { 'warm-gallery': '밝은 벽면', 'dark-gallery': '어두운 벽면' };
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
 const defaultTour = () => ['title', 'statement', 'credits'].map((type) => ({ type, stationId: null, visible: true }));
-const photoTypes = 'image/jpeg,image/png,.jpg,.jpeg,.png';
 const photoStates = new WeakMap();
 
 let current = null;
@@ -85,6 +86,9 @@ let validationStatus = null;
 const validationControls = new Map();
 let restoring = false;
 
+// ---------------------------------------------------------------------------
+// Status messages, view and session
+// ---------------------------------------------------------------------------
 function message(node, text, error = false) {
   if (!node) return;
   node.textContent = text;
@@ -95,6 +99,18 @@ function message(node, text, error = false) {
 function editorMessage(text, error = false) {
   lastStatus = { text, error };
   message($('#editor-status'), text, error);
+}
+
+// Inline error in `node` followed by an error toast.
+function reportError(node, text) {
+  message(node, text, true);
+  showToast(text, 'error');
+}
+
+// Inline error in the editor status line followed by an error toast.
+function reportEditorError(text) {
+  editorMessage(text, true);
+  showToast(text, 'error');
 }
 
 function setView(nextView) {
@@ -135,18 +151,9 @@ function setSession(active) {
   }
 }
 
-function parseApiError(result, status, path) {
-  const detail = result?.detail;
-  const readable = Array.isArray(detail) ? detail.map((item) => {
-    if (typeof item === 'string') return item;
-    return (item.loc || []).slice(1).join(' / ') + ' · ' + item.msg;
-  }).join('\n') : detail;
-  if (readable) return readable;
-  if (status === 413 && path === '/restore') return '백업 파일은 1 GiB까지 업로드할 수 있습니다.';
-  if (status === 413 && path === '/media') return '사진은 20 MiB까지 업로드할 수 있습니다.';
-  return '요청을 처리하지 못했습니다.';
-}
-
+// ---------------------------------------------------------------------------
+// API
+// ---------------------------------------------------------------------------
 async function api(path, { data, file, method = 'GET' } = {}) {
   const headers = { Accept: 'application/json' };
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
@@ -175,12 +182,15 @@ async function api(path, { data, file, method = 'GET' } = {}) {
   throw error;
 }
 
+// ---------------------------------------------------------------------------
+// Editor lifecycle
+// ---------------------------------------------------------------------------
 function touch() {
   dirty = true;
   const indicator = $('#dirty');
   if (indicator && indicator.dataset.state !== 'dirty') {
     indicator.dataset.state = 'dirty';
-    indicator.textContent = '저장되지 않은 변경';
+    indicator.textContent = DIRTY_LABEL;
   }
 }
 
@@ -206,6 +216,17 @@ function activate(record, { tab = 'info', validation = null } = {}) {
   renderEditor();
 }
 
+function focusEditorTop() {
+  editor.querySelector('h1')?.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openRoom(stationId) {
+  activeRoom = stationId;
+  activeEditorTab = 'rooms';
+  renderEditor();
+}
+
 function blank() {
   return {
     status: 'draft', version: null, slugLocked: false,
@@ -225,17 +246,16 @@ async function openExhibition(id, options = {}) {
     const next = await api('/exhibitions/' + id);
     if (request === selectionVersion) {
       activate(next, options);
-      editor.querySelector('h1')?.focus();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      focusEditorTop();
     }
   } catch (error) {
-    if (request === selectionVersion) {
-      message(globalStatus, error.message, true);
-      showToast(error.message, 'error');
-    }
+    if (request === selectionVersion) reportError(globalStatus, error.message);
   }
 }
 
+// ---------------------------------------------------------------------------
+// Dashboard: publish-status toggle
+// ---------------------------------------------------------------------------
 function positionIndicator(group) {
   const indicator = group.querySelector('.toggle-indicator');
   const selected = group.querySelector('.chip.selected');
@@ -266,7 +286,7 @@ function refreshAllIndicators(instant = false) {
 async function quickChangeStatus(item, nextStatus, group) {
   if (quickUpdating || saving || uploads) return;
   if (nextStatus === item.status) return;
-  if (nextStatus === 'draft' && !window.confirm(`'${item.title || '제목 없는 전시'}' 전시를 비공개로 전환할까요?`)) {
+  if (nextStatus === 'draft' && !window.confirm(`'${item.title || UNTITLED_EXHIBITION}' 전시를 비공개로 전환할까요?`)) {
     return;
   }
   quickUpdating = true;
@@ -299,19 +319,9 @@ async function quickChangeStatus(item, nextStatus, group) {
   }
 }
 
-function makeIconSvg(d, size = 14) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  for (const [k, v] of Object.entries({
-    width: String(size), height: String(size), viewBox: '0 0 24 24', fill: 'none',
-    stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
-  })) svg.setAttribute(k, v);
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
-  return svg;
-}
-
+// ---------------------------------------------------------------------------
+// Dashboard: exhibition directory
+// ---------------------------------------------------------------------------
 function renderExhibitionCard(item) {
   const isPublished = item.status === 'published';
 
@@ -325,7 +335,7 @@ function renderExhibitionCard(item) {
   } else {
     mediaButton.append(
       element('div', { className: 'poster-card-placeholder' },
-        makeIconSvg('M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM21 15l-5-5L5 21', 28),
+        makeIconSvg(iconPaths.photo, 28),
         element('span', { textContent: '포스터 없음' }))
     );
   }
@@ -335,7 +345,7 @@ function renderExhibitionCard(item) {
     className: 'poster-status-badge ' + (isPublished ? 'is-published' : 'is-draft')
   },
   element('span', { className: 'poster-status-dot', ariaHidden: 'true' }),
-  element('span', { textContent: isPublished ? '공개 중' : '비공개' }));
+  element('span', { textContent: isPublished ? PUBLISHED_LABEL : DRAFT_LABEL }));
 
   const mediaWrap = element('div', { className: 'poster-card-media' }, mediaButton, badge);
   if (isPublished) {
@@ -347,7 +357,7 @@ function renderExhibitionCard(item) {
       title: '공개 전시 열기',
       ariaLabel: '공개 전시 열기'
     });
-    extLink.append(makeIconSvg('M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3', 14));
+    extLink.append(makeIconSvg(iconPaths.external, 14));
     mediaWrap.append(extLink);
   }
 
@@ -359,7 +369,7 @@ function renderExhibitionCard(item) {
   ].filter(Boolean).join(' · ');
 
   const info = element('button', { type: 'button', className: 'poster-card-info' },
-    element('h4', { textContent: item.title || '제목 없는 전시' }),
+    element('h4', { textContent: item.title || UNTITLED_EXHIBITION }),
     subText ? element('p', { className: 'poster-card-sub', textContent: subText }) : null,
     element('p', { className: 'poster-card-meta', textContent: metaText }));
   info.addEventListener('click', () => openExhibition(item.id));
@@ -367,14 +377,14 @@ function renderExhibitionCard(item) {
   const publishedChip = element('button', {
     type: 'button',
     className: 'chip published-status' + (isPublished ? ' selected' : ''),
-    textContent: '공개 중'
+    textContent: PUBLISHED_LABEL
   });
   publishedChip.dataset.status = 'published';
 
   const draftChip = element('button', {
     type: 'button',
     className: 'chip draft-status' + (!isPublished ? ' selected' : ''),
-    textContent: '비공개'
+    textContent: DRAFT_LABEL
   });
   draftChip.dataset.status = 'draft';
 
@@ -493,49 +503,12 @@ async function loadExhibitions() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
 function validationControl(control, object, key) {
   validationControls.set(control, { object, key });
   return control;
-}
-
-function fieldIssues(exhibition, status) {
-  const missing = new Map();
-  const mark = (object, key) => {
-    if (!missing.has(object)) missing.set(object, new Set());
-    missing.get(object).add(key);
-  };
-  const slug = exhibition.slug.trim();
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) mark(exhibition, 'slug');
-  if (status !== 'published') return missing;
-
-  const { poster, titleWall, stations, tour } = exhibition;
-  if (!titleWall.koreanTitle?.trim()) mark(titleWall, 'koreanTitle');
-  if (!titleWall.lines.length || titleWall.lines.some((line) => !line.trim())) mark(titleWall, 'lines');
-  for (const key of ['artist', 'period', 'mediaId']) {
-    if (!poster[key]?.trim()) mark(poster, key);
-  }
-
-  const roomSteps = tour.filter((step) => step.type === 'artwork');
-  const visible = new Set(roomSteps.filter((step) => step.visible).map((step) => step.stationId));
-  if (!visible.size) {
-    if (!stations.length) mark(exhibition, 'addRoom');
-    else roomSteps.forEach((step) => mark(step, 'visible'));
-  }
-  for (const station of stations) {
-    if (!visible.has(station.id)) continue;
-    const count = layout.presets[station.layout]?.count;
-    if (!station.panels.length || (count && station.panels.length < count)) mark(station, 'addPanel');
-    if (count && station.panels.length > count) mark(station, 'layout');
-    for (const panel of station.panels) {
-      if (!panel.mediaId) mark(panel, 'mediaId');
-      if (!panel.title?.trim()) mark(panel, 'title');
-    }
-    if (station.placardVisible && !station.placard.title?.trim()) mark(station.placard, 'title');
-    if (missing.has(station) || missing.has(station.placard) || station.panels.some((panel) => missing.has(panel))) {
-      mark(station, 'open');
-    }
-  }
-  return missing;
 }
 
 function collectSlideControls() {
@@ -602,20 +575,21 @@ function updateValidation({ reveal = false, focus = false } = {}) {
     if (details) details.open = true;
     firstField.focus();
   } else if (focus && firstRoom) {
-    activeRoom = firstRoom.id;
-    activeEditorTab = 'rooms';
-    renderEditor();
+    openRoom(firstRoom.id);
     updateValidation({ reveal: true, focus: true });
   }
   return missing.size > 0;
 }
 
+// ---------------------------------------------------------------------------
+// Form builders
+// ---------------------------------------------------------------------------
 function fieldControl(title, object, key, options = {}) {
   const { multiline, lines, numeric, fallback, full, change, required, ...props } = options;
   const input = element(multiline || lines ? 'textarea' : 'input', props);
   if (numeric) Object.assign(input, { type: 'number', min: 0, max: 99999, step: 1 });
   if (required) input.required = true;
-  if (!numeric && input.type !== 'color') input.maxLength = lines ? 12000 : 4000;
+  if (!numeric && input.type !== 'color') input.maxLength = lines ? LINES_MAX_LENGTH : TEXT_MAX_LENGTH;
   const value = object[key] ?? fallback ?? '';
   input.value = lines && Array.isArray(value) ? value.join('\n') : value;
   input.addEventListener('input', () => {
@@ -653,9 +627,12 @@ function disclosure(title, ...children) {
   return element('details', {}, element('summary', { textContent: title }), element('div', { className: 'stack' }, ...children));
 }
 
+// ---------------------------------------------------------------------------
+// Media upload
+// ---------------------------------------------------------------------------
 function refreshPhoto(object) {
   for (const viewNode of editor.querySelectorAll('.upload, .layout-tool')) {
-    viewNode.dispatchEvent(new CustomEvent('archive:media', { detail: object }));
+    viewNode.dispatchEvent(new CustomEvent(MEDIA_EVENT, { detail: object }));
   }
 }
 
@@ -673,8 +650,8 @@ async function waitForMediaReady(id) {
 
 async function uploadPhoto(file, object) {
   if (!file || photoStates.get(object)?.pending) return;
-  if (file.size > 20 * 1024 * 1024) {
-    const state = { pending: false, text: '사진은 20 MiB까지 업로드할 수 있습니다.', error: true };
+  if (file.size > MAX_PHOTO_BYTES) {
+    const state = { pending: false, text: PHOTO_TOO_LARGE_MESSAGE, error: true };
     photoStates.set(object, state);
     refreshPhoto(object);
     showToast(state.text, 'error');
@@ -706,24 +683,6 @@ async function uploadPhoto(file, object) {
   }
 }
 
-function bindFileDrop(target, isDisabled, onFile) {
-  target.addEventListener('dragover', (event) => {
-    if (!event.dataTransfer?.types.includes('Files')) return;
-    event.preventDefault();
-    if (!isDisabled()) target.classList.add('drag-over');
-  });
-  target.addEventListener('dragleave', (event) => {
-    if (!target.contains(event.relatedTarget)) target.classList.remove('drag-over');
-  });
-  target.addEventListener('drop', (event) => {
-    const [file] = event.dataTransfer?.files || [];
-    if (!file) return;
-    event.preventDefault();
-    target.classList.remove('drag-over');
-    if (!isDisabled()) onFile(file);
-  });
-}
-
 function mediaField(title, object, { emptyMessage, loading = 'eager', variant = 'display' }) {
   const input = element('input', { type: 'file', accept: photoTypes, hidden: true });
   const choose = validationControl(button('', () => input.click(), {
@@ -733,18 +692,13 @@ function mediaField(title, object, { emptyMessage, loading = 'eager', variant = 
 
   const dropzone = element('div', { className: 'dropzone media-dropzone-card', role: 'button', tabIndex: 0 },
     element('div', { className: 'dropzone-icon' },
-      makeIconSvg('M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM21 15l-5-5L5 21', 20)),
+      makeIconSvg(iconPaths.photo, 20)),
     element('div', { className: 'dropzone-text' },
       element('strong', { textContent: emptyMessage }),
       element('span', { textContent: '클릭하거나 드래그하여 업로드 (JPG, PNG)' })));
 
   dropzone.addEventListener('click', () => { if (!photoStates.get(object)?.pending) input.click(); });
-  dropzone.addEventListener('keydown', (event) => {
-    if ((event.key === 'Enter' || event.key === ' ') && !photoStates.get(object)?.pending) {
-      event.preventDefault();
-      input.click();
-    }
-  });
+  bindActivationKeys(dropzone, () => photoStates.get(object)?.pending, () => input.click());
 
   const preview = element('div', { className: 'media-preview-box is-empty' }, image, dropzone);
   const messageNode = element('p', { className: 'status-msg', role: 'status' });
@@ -790,15 +744,18 @@ function mediaField(title, object, { emptyMessage, loading = 'eager', variant = 
     input.value = '';
     uploadPhoto(file, object);
   });
-  container.addEventListener('archive:media', (event) => {
+  container.addEventListener(MEDIA_EVENT, (event) => {
     if (event.detail === object) update();
   });
   update();
   return container;
 }
 
+// ---------------------------------------------------------------------------
+// Exhibition information and tour slides (title / statement / credits)
+// ---------------------------------------------------------------------------
 function metadata(exh) {
-  const { poster, titleWall, artistStatement, credits, theme } = exh;
+  const { poster, titleWall, artistStatement, credits, theme: wallSettings } = exh;
   const slides = [];
   const posterFallbacks = [];
 
@@ -833,10 +790,10 @@ function metadata(exh) {
   }
 
   function syncStyle() {
-    const wallTheme = theme.wallPreset || 'warm-gallery';
+    const wallTheme = wallSettings.wallPreset || DEFAULT_WALL_THEME;
     for (const wall of slides) {
       wall.dataset.theme = wallTheme;
-      wall.style.setProperty('--metadata-accent', theme.accentColor || '#796358');
+      wall.style.setProperty('--metadata-accent', wallSettings.accentColor || DEFAULT_ACCENT_COLOR);
     }
     slides[0].dataset.titleStyle = titleWall.style || '';
     for (const sample of titleSlide.querySelectorAll('.title-style-sample')) sample.dataset.theme = wallTheme;
@@ -873,13 +830,13 @@ function metadata(exh) {
         preview.dataset.titleStyle = value;
         return preview;
       }),
-      appearanceChoices('벽면 테마', theme, 'wallPreset', wallThemes, 'warm-gallery', (value) => {
+      appearanceChoices('벽면 테마', wallSettings, 'wallPreset', wallThemes, DEFAULT_WALL_THEME, (value) => {
         const preview = element('span', { className: 'choice-sample wall-theme-sample', ariaHidden: 'true' });
         preview.dataset.theme = value;
         return preview;
       }),
       fields(
-        field('강조색', theme, 'accentColor', { type: 'color', fallback: '#796358', change: syncStyle }),
+        field('강조색', wallSettings, 'accentColor', { type: 'color', fallback: DEFAULT_ACCENT_COLOR, change: syncStyle }),
         field('전시장 표기', titleWall, 'venue')));
     return titleSlide;
   }
@@ -931,6 +888,9 @@ function metadata(exh) {
   return { information, tourSlides: { title: titleSlide, statement: statementSlide, credits: creditsSlide } };
 }
 
+// ---------------------------------------------------------------------------
+// Tour (관람 동선)
+// ---------------------------------------------------------------------------
 function move(list, index, offset) {
   const [item] = list.splice(index, 1);
   list.splice(index + offset, 0, item);
@@ -960,10 +920,8 @@ function newStation(exh) {
   exh.stations.push(station);
   const credits = exh.tour.findIndex((step) => step.type === 'credits');
   exh.tour.splice(credits, 0, { type: 'artwork', stationId: id, visible: true });
-  activeRoom = id;
-  activeEditorTab = 'rooms';
   touch();
-  renderEditor();
+  openRoom(id);
   editor.querySelector('[data-layout-focus="upload-0"]')?.focus();
 }
 
@@ -999,9 +957,7 @@ function tourSection(exh, tourSlides) {
     const caption = station ? (station.roomLabel || station.placard.title || '전시실') : stepNames[step.type];
     const panel = tourSlides[step.type];
     const open = station ? button(caption, () => {
-      activeRoom = station.id;
-      activeEditorTab = 'rooms';
-      renderEditor();
+      openRoom(station.id);
       $('#room-name')?.focus();
     }) : button(caption, () => setTourSlideExpanded(panel, panel.hidden), { className: 'tour-slide-toggle' });
 
@@ -1050,11 +1006,14 @@ function tourSection(exh, tourSlides) {
       validationControl(iconButton('add', '전시실 추가', () => newStation(exh), {
         showLabel: true,
         className: 'btn btn-primary btn-sm',
-        disabled: exh.stations.length >= 30
+        disabled: exh.stations.length >= MAX_STATIONS
       }), exh, 'addRoom'))
   );
 }
 
+// ---------------------------------------------------------------------------
+// Room editor
+// ---------------------------------------------------------------------------
 function createLayoutSelector(station) {
   function selectLayout(value) {
     if (value === station.layout) return;
@@ -1230,7 +1189,7 @@ function roomSection(exh, station) {
       validationControl(iconButton('add', '작품 추가', () => addArtworkPanel(station, layoutState), {
         showLabel: true,
         className: 'btn btn-ghost btn-sm',
-        disabled: station.panels.length >= 12
+        disabled: station.panels.length >= MAX_PANELS_PER_STATION
       }), station, 'addPanel')),
     placardDialog,
     panels.length ? disclosure(`작품 세부 설정 (${panels.length})`, element('ul', { className: 'artwork-list' }, ...panels)) : null,
@@ -1242,6 +1201,9 @@ function roomSection(exh, station) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Save and navigation
+// ---------------------------------------------------------------------------
 function setButtonStatus() {
   editor.querySelectorAll('.save-control').forEach((control) => { control.disabled = saving; });
 }
@@ -1249,8 +1211,7 @@ function setButtonStatus() {
 async function save(status) {
   if (saving) return;
   if (uploads) {
-    editorMessage('사진 변환이 끝나면 저장하세요.', true);
-    showToast('사진 변환이 끝나면 저장하세요.', 'error');
+    reportEditorError('사진 변환이 끝나면 저장하세요.');
     return;
   }
   validationStatus = status;
@@ -1280,8 +1241,7 @@ async function save(status) {
       message(globalStatus, error.message, true);
     }
   } catch (error) {
-    editorMessage(error.message, true);
-    showToast(error.message, 'error');
+    reportEditorError(error.message);
   } finally {
     saving = false;
     editor.inert = false;
@@ -1303,10 +1263,12 @@ function startNewExhibition() {
   if (view === 'editor' && !mayLeave()) return;
   ++selectionVersion;
   activate(blank());
-  editor.querySelector('h1')?.focus();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  focusEditorTop();
 }
 
+// ---------------------------------------------------------------------------
+// Editor rendering
+// ---------------------------------------------------------------------------
 function renderEditor() {
   validationControls.clear();
   if (!current) {
@@ -1323,7 +1285,7 @@ function renderEditor() {
 
   const indicator = element('span', {
     className: 'state-pill', id: 'dirty',
-    textContent: dirty ? '저장되지 않은 변경' : published ? '공개 중' : '초안'
+    textContent: dirty ? DIRTY_LABEL : published ? PUBLISHED_LABEL : '초안'
   });
   indicator.dataset.state = dirty ? 'dirty' : current.status;
 
@@ -1383,11 +1345,7 @@ function renderEditor() {
   const tour = tourSection(exh, tourSlides);
 
   const roomPills = exh.stations.map((station, index) => {
-    const pill = button(station.roomLabel || `전시실 ${index + 1}`, () => {
-      activeRoom = station.id;
-      activeEditorTab = 'rooms';
-      renderEditor();
-    }, { className: 'room-pill' });
+    const pill = button(station.roomLabel || `전시실 ${index + 1}`, () => openRoom(station.id), { className: 'room-pill' });
     pill.dataset.roomId = station.id;
     if (station.id === activeRoom) pill.setAttribute('aria-current', 'true');
     validationControl(pill, station, 'open');
@@ -1397,7 +1355,7 @@ function renderEditor() {
   const addRoomPill = iconButton('add', '전시실 추가', () => newStation(exh), {
     showLabel: true,
     className: 'btn btn-ghost btn-sm',
-    disabled: exh.stations.length >= 30
+    disabled: exh.stations.length >= MAX_STATIONS
   });
 
   const station = exh.stations.find((item) => item.id === activeRoom);
@@ -1435,11 +1393,13 @@ function renderEditor() {
   updateValidation({ reveal: true });
 }
 
+// ---------------------------------------------------------------------------
+// Preview
+// ---------------------------------------------------------------------------
 async function showPreview(stationId) {
   if (preparingPreview || previewDialog.open) return;
   if (uploads) {
-    editorMessage('사진 변환이 끝나면 미리보기를 열어 주세요.', true);
-    showToast('사진 변환이 끝나면 미리보기를 열어 주세요.', 'error');
+    reportEditorError('사진 변환이 끝나면 미리보기를 열어 주세요.');
     return;
   }
   const record = current;
@@ -1455,7 +1415,7 @@ async function showPreview(stationId) {
   try {
     const data = await api('/exhibitions/preview', { method: 'POST', data: { ...exhibition, tour, slug: 'preview' } });
     if (!previewDialog.open || record !== current) return;
-    previewDocument = { type: 'archive:draft-preview', exhibition: data, stationId };
+    previewDocument = { type: DRAFT_PREVIEW_MESSAGE, exhibition: data, stationId };
     previewFrame.contentWindow.postMessage(previewDocument, window.location.origin);
     if (id && !dirty) {
       previewLink.href = 'preview/' + encodeURIComponent(id) + '?v=' + record.version;
@@ -1464,8 +1424,7 @@ async function showPreview(stationId) {
   } catch (error) {
     if (previewDialog.open) {
       previewDialog.close();
-      editorMessage(error.message, true);
-      showToast(error.message, 'error');
+      reportEditorError(error.message);
     }
   } finally {
     preparingPreview = false;
@@ -1478,13 +1437,9 @@ function previewSize(mobile) {
   $('#preview-mobile').setAttribute('aria-pressed', String(mobile));
 }
 
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  const units = ['B', 'KiB', 'MiB', 'GiB'];
-  const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  return (bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1) + ' ' + units[index];
-}
-
+// ---------------------------------------------------------------------------
+// Backup and restore
+// ---------------------------------------------------------------------------
 function bindArchiveActions() {
   const fileInput = archiveForm.elements.snapshot;
   const submit = archiveForm.querySelector('button[type="submit"]');
@@ -1511,12 +1466,7 @@ function bindArchiveActions() {
   });
 
   if (restoreDropzone) {
-    restoreDropzone.addEventListener('keydown', (event) => {
-      if ((event.key === 'Enter' || event.key === ' ') && !restoring) {
-        event.preventDefault();
-        fileInput.click();
-      }
-    });
+    bindActivationKeys(restoreDropzone, () => restoring, () => fileInput.click());
     bindFileDrop(restoreDropzone, () => restoring, (file) => {
       const transfer = new DataTransfer();
       transfer.items.add(file);
@@ -1539,8 +1489,8 @@ function bindArchiveActions() {
     event.preventDefault();
     const file = fileInput.files[0];
     if (!file || restoring) return;
-    if (file.size > 1024 ** 3) {
-      message(archiveStatus, '백업 파일은 1 GiB까지 업로드할 수 있습니다.', true);
+    if (file.size > MAX_BACKUP_BYTES) {
+      message(archiveStatus, BACKUP_TOO_LARGE_MESSAGE, true);
       return;
     }
     if (saving || uploads) {
@@ -1569,8 +1519,7 @@ function bindArchiveActions() {
       showToast('백업에서 복원했습니다.');
       loginForm.elements.username.focus();
     } catch (error) {
-      message(archiveStatus, error.message, true);
-      showToast(error.message, 'error');
+      reportError(archiveStatus, error.message);
     } finally {
       restoring = false;
       fileInput.disabled = submit.disabled = false;
@@ -1580,6 +1529,9 @@ function bindArchiveActions() {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Global events
+// ---------------------------------------------------------------------------
 function bindGlobalEvents() {
   bindArchiveActions();
 
@@ -1630,8 +1582,8 @@ function bindGlobalEvents() {
   });
   window.addEventListener('message', (event) => {
     if (!previewDialog.open || event.origin !== window.location.origin || event.source !== previewFrame.contentWindow) return;
-    if (event.data === 'archive:close-preview') previewDialog.close();
-    if (event.data === 'archive:request-draft-preview' && previewDocument) {
+    if (event.data === CLOSE_PREVIEW_MESSAGE) previewDialog.close();
+    if (event.data === REQUEST_DRAFT_PREVIEW_MESSAGE && previewDocument) {
       event.source.postMessage(previewDocument, event.origin);
     }
   });
@@ -1671,17 +1623,17 @@ function bindGlobalEvents() {
     if (view === 'editor' && !mayLeave()) return;
     try {
       await api('/session', { method: 'DELETE' });
-      current = null;
-      dirty = false;
-      setSession(false);
+      setSession(false); // also clears current and dirty
       message(globalStatus, '로그아웃했습니다.');
     } catch (error) {
-      message(globalStatus, error.message, true);
-      showToast(error.message, 'error');
+      reportError(globalStatus, error.message);
     }
   });
 }
 
+// ---------------------------------------------------------------------------
+// Bootstrap
+// ---------------------------------------------------------------------------
 async function start() {
   try {
     await api('/session');

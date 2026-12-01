@@ -1,0 +1,25 @@
+/* ==========================================================================
+   PLACARD CAMERA ZOOM CONTROLS
+   ========================================================================== */
+
+.placard-zoom-close-btn {
+  position: fixed;
+  top: 22px;
+  right: 28px;
+  z-index: 80;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--lightbox-control);
+  transition: color 0.2s ease, opacity 0.25s ease;
+}
+
+.placard-zoom-close-btn[hidden] {
+  display: none;
+}
+
+.placard-zoom-close-btn:hover,
+.placard-zoom-close-btn:focus-visible {
+  color: var(--lightbox-control-hover);
+}
+

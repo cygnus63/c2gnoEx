@@ -1,0 +1,89 @@
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .admin-shell {
+    width: calc(100% - 28px);
+    padding: max(20px, env(safe-area-inset-top, 20px)) 0 max(48px, env(safe-area-inset-bottom, 48px));
+    gap: 18px;
+  }
+
+  .panel {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .admin-topbar {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    border-radius: 18px;
+  }
+
+  .admin-topbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-header > .btn {
+    width: 100%;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-toolbar-search {
+    min-width: 0;
+  }
+
+  .admin-toolbar-filters select {
+    width: 100%;
+  }
+
+  .exhibition-poster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .exhibition-information,
+  .layout-grid.with-controls,
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout-grid.with-controls > .stack {
+    padding: 14px;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+
+  .tour > li > .row.between {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-tabs {
+    flex-direction: column;
+  }
+
+  .editor-actions {
+    width: 100%;
+  }
+
+  .editor-actions > button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

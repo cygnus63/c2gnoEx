@@ -1,0 +1,54 @@
+/* ── Status messages ─────────────────────────────────────── */
+.status-msg,
+.message {
+  min-height: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  transition: opacity var(--transition);
+}
+
+.status-msg:empty,
+.message:empty {
+  display: none;
+}
+
+.status-msg.success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.status-msg.error,
+.message.is-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.global-status:not(:empty) {
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-list-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.admin-list-state.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+

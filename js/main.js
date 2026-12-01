@@ -190,11 +190,9 @@
       onComplete: () => {
         setView('gallery');
         global.GalleryLighting?.resumeRest();
-        if (document.fonts && document.fonts.status !== 'loaded') {
-          document.fonts.ready.then(() => {
-            if (activeExhibition === exhibition && currentView === 'gallery') global.GalleryLighting?.refresh();
-          });
-        }
+        global.ViewUtils.whenFontsPending(() => {
+          if (activeExhibition === exhibition && currentView === 'gallery') global.GalleryLighting?.refresh();
+        });
         galleryViewport.focus({ preventScroll: true });
       }
     });
@@ -370,9 +368,7 @@
       showStatus(exhibitions.length ? '' : '공개된 전시가 없습니다.');
       archiveLoaded = true;
       global.GalleryLighting?.refreshArchive();
-      if (document.fonts && document.fonts.status !== 'loaded') {
-        document.fonts.ready.then(() => global.GalleryLighting?.refreshArchive());
-      }
+      global.ViewUtils.whenFontsPending(() => global.GalleryLighting?.refreshArchive());
     } catch {
       showStatus('전시 목록을 불러오지 못했습니다.', () => loadArchive(selectedSlug));
     }

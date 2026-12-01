@@ -1,0 +1,23 @@
+/* ==========================================================================
+   ARCHIVE AND GALLERY TRANSITION
+   ========================================================================== */
+
+#archive-stage.is-transitioning {
+  visibility: visible;
+  pointer-events: none;
+  z-index: 20;
+  transition: none;
+  transform-origin: 50% 48%;
+  will-change: transform, opacity;
+}
+
+#archive-stage.is-exit-target {
+  opacity: 0;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 20;
+  transition: none;
+  transform-origin: 50% 48%;
+  will-change: transform, opacity;
+}
+

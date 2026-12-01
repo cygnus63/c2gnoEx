@@ -1,0 +1,70 @@
+/* Wall-mounted foamboard rendering the exact museum caption card at wall scale. */
+.wall-label {
+  --placard-scale: 0.2265;
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  width: clamp(148px, 11vw, 160px);
+  aspect-ratio: 680 / 300;
+  padding: 0;
+  border-radius: 0;
+  cursor: zoom-in;
+  box-shadow: 0 1px 1.5px rgb(15 14 12 / 0.28);
+}
+
+.wall-label.is-zoom-target {
+  cursor: default;
+}
+
+.wall-label:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+.wall-label.is-zoom-target:focus-visible {
+  outline-offset: 1px;
+}
+
+.wall-label-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 680px;
+  min-height: 300px;
+  max-height: 480px;
+  transform-origin: 0 0;
+  transform: scale(var(--placard-scale));
+  overflow: hidden;
+}
+
+.placard-sharp-layer {
+  position: absolute;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 0;
+  cursor: default;
+  user-select: text;
+  transform-origin: 0 0;
+  transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.placard-sharp-layer[hidden] {
+  display: none;
+}
+
+.placard-sharp-layer.is-zoom-animating {
+  will-change: transform;
+}
+
+.placard-sharp-layer:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.placard-sharp-layer .wall-label-surface {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+

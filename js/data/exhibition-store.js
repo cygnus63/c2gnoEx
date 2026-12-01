@@ -6,6 +6,14 @@
   const detailCache = new Map();
   const PREFETCH_TTL_MS = 15000;
 
+  function detailUrl(slug) {
+    return '/api/exhibitions/' + encodeURIComponent(slug);
+  }
+
+  function isFresh(cached) {
+    return Boolean(cached) && Date.now() - cached.ts < PREFETCH_TTL_MS;
+  }
+
   async function json(path) {
     const response = await fetch(path, { headers: { Accept: 'application/json' } });
     const data = await response.json().catch(() => null);
@@ -62,9 +70,8 @@
 
   function prefetch(slug) {
     if (!slug || samples) return;
-    const cached = detailCache.get(slug);
-    if (cached && Date.now() - cached.ts < PREFETCH_TTL_MS) return;
-    const promise = json('/api/exhibitions/' + encodeURIComponent(slug)).catch((error) => {
+    if (isFresh(detailCache.get(slug))) return;
+    const promise = json(detailUrl(slug)).catch((error) => {
       detailCache.delete(slug);
       throw error;
     });
@@ -75,10 +82,10 @@
   async function getBySlug(slug) {
     if (!samples) {
       const cached = detailCache.get(slug);
-      if (cached && Date.now() - cached.ts < PREFETCH_TTL_MS) {
+      if (isFresh(cached)) {
         return cached.promise;
       }
-      return json('/api/exhibitions/' + encodeURIComponent(slug));
+      return json(detailUrl(slug));
     }
     const exhibition = samples.find((sample) => sample.slug === slug);
     if (!exhibition) throw new Error('전시를 찾을 수 없습니다.');

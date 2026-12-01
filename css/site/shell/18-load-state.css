@@ -1,0 +1,21 @@
+.archive-load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.archive-load[hidden],
+.poster-meta-panel[hidden] {
+  display: none;
+}
+
+.archive-poster-display:has(.archive-load:not([hidden])) {
+  position: relative;
+  min-height: 12rem;
+}
+
