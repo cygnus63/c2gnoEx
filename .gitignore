@@ -1,0 +1,32 @@
+# Local environment and TLS keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Archive data and backups
+data/
+/backups/
+*.sqlite3
+*.sqlite3-*
+archive.tar.gz
+c2gnoex.tar.gz
+c2gnoex-*.tar.gz
+c2gnoex.tgz
+c2gnoex-*.tgz
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# macOS metadata
+.DS_Store

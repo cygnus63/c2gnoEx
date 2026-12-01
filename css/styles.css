@@ -1,0 +1,2318 @@
+/* ==========================================================================
+   c2gnoEx — ULTRA-MINIMALIST ONLINE PHOTO EXHIBITION
+   Simple, serene, architectural museum design.
+   ========================================================================== */
+
+:root {
+  --poster-slide-duration: 629ms;
+  --placard-zoom-duration: 600ms;
+
+  /* Warm Gallery Theme (Reference Photo 2 & 3) */
+  --grain-opacity: 0.042;
+  --gallery-vignette-opacity: 0.36;
+
+  --accent-color: #c83b2b;
+
+  --placard-bg: transparent;
+  --placard-hover-bg: rgba(255, 255, 255, 0.28);
+  --placard-border: rgba(26, 25, 23, 0.14);
+  --placard-text: #1a1917;
+  --placard-sub: #767067;
+
+  --zoom-bg: #f4f2ec;
+  --zoom-border: rgba(26, 25, 23, 0.12);
+
+  --floor-height: clamp(38px, 6vh, 60px);
+  --plinth-ledge-height: 0px;
+  --plinth-riser-height: 0px;
+  --floor-surface: #e4e2dd;
+  --baseboard-line: rgba(26, 25, 23, 0.16);
+
+  /* Ceiling / lighting hardware */
+  --ceiling-h: clamp(26px, 4.4vh, 42px);
+  --ceiling-junction: rgba(26, 25, 23, 0.07);
+  --ceiling-led-opacity: 1;
+  --track-color: #dcdad5;
+  --fixture-color: #f7f6f3;
+
+  /* Top exhibition navbar subtle scrim & text */
+  --gallery-nav-scrim: linear-gradient(
+    180deg,
+    rgba(18, 17, 15, 0.46) 0%,
+    rgba(18, 17, 15, 0.4578) 3.45%,
+    rgba(18, 17, 15, 0.4514) 6.9%,
+    rgba(18, 17, 15, 0.4409) 10.34%,
+    rgba(18, 17, 15, 0.4265) 13.79%,
+    rgba(18, 17, 15, 0.4085) 17.24%,
+    rgba(18, 17, 15, 0.3873) 20.69%,
+    rgba(18, 17, 15, 0.3634) 24.14%,
+    rgba(18, 17, 15, 0.3373) 27.59%,
+    rgba(18, 17, 15, 0.3095) 31.03%,
+    rgba(18, 17, 15, 0.2806) 34.48%,
+    rgba(18, 17, 15, 0.2511) 37.93%,
+    rgba(18, 17, 15, 0.2217) 41.38%,
+    rgba(18, 17, 15, 0.1929) 44.83%,
+    rgba(18, 17, 15, 0.1651) 48.28%,
+    rgba(18, 17, 15, 0.1388) 51.72%,
+    rgba(18, 17, 15, 0.1144) 55.17%,
+    rgba(18, 17, 15, 0.0922) 58.62%,
+    rgba(18, 17, 15, 0.0724) 62.07%,
+    rgba(18, 17, 15, 0.0552) 65.52%,
+    rgba(18, 17, 15, 0.0406) 68.97%,
+    rgba(18, 17, 15, 0.0286) 72.41%,
+    rgba(18, 17, 15, 0.0191) 75.86%,
+    rgba(18, 17, 15, 0.0119) 79.31%,
+    rgba(18, 17, 15, 0.0068) 82.76%,
+    rgba(18, 17, 15, 0.0034) 86.21%,
+    rgba(18, 17, 15, 0.0014) 89.66%,
+    rgba(18, 17, 15, 0.0004) 93.1%,
+    rgba(18, 17, 15, 0.0001) 96.55%,
+    rgba(18, 17, 15, 0) 100%
+  );
+  --gallery-nav-text: rgba(255, 254, 250, 0.94);
+  --gallery-nav-text-hover: #ffffff;
+
+  /* Archive Main Screen & Global Surface (Warm Gallery Light) */
+  --archive-bg: #e6e3db;
+  --archive-text: #1a1917;
+  --archive-topbar-text: rgba(26, 25, 23, 0.58);
+  --archive-title-en: #181715;
+  --archive-title-kr: rgba(26, 25, 23, 0.72);
+  --archive-action-border: rgba(26, 25, 23, 0.38);
+  --archive-action-border-hover: #181715;
+  --archive-arrow: rgba(26, 25, 23, 0.46);
+  --archive-arrow-hover: #181715;
+
+
+  --poster-card-bg: #dedad1;
+  --poster-shadow:
+    0 2px 5px rgba(46, 37, 27, 0.08),
+    0 7px 18px -3px rgba(46, 37, 27, 0.12);
+  --poster-side-brightness: 1;
+  --poster-side-saturate: 1;
+  --poster-side-opacity: 0.6;
+  --poster-side-hover-brightness: 1.03;
+  --poster-side-hover-saturate: 1;
+  --poster-side-hover-opacity: 0.82;
+  --poster-hidden-brightness: 1;
+  --poster-hidden-saturate: 1;
+
+  --lightbox-backdrop-bg: rgba(240, 237, 230, 0.94);
+  --lightbox-control: rgba(26, 25, 23, 0.62);
+  --lightbox-control-hover: #181715;
+  --lightbox-caption-text: rgba(26, 25, 23, 0.86);
+  --lightbox-index-text: rgba(26, 25, 23, 0.46);
+  --lightbox-note-text: rgba(26, 25, 23, 0.58);
+  --lightbox-print-shadow:
+    0 3px 10px rgba(28, 24, 19, 0.18),
+    0 22px 54px rgba(28, 24, 19, 0.26);
+
+  /* Woven cotton duck canvas micro-texture (frameless stretched canvas prints) */
+  --canvas-weave-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M0 0h3v1H0zM3 3h3v1H3z' fill='%23fff' fill-opacity='0.22'/%3E%3Cpath d='M0 2h3v1H0zM3 5h3v1H3z' fill='%23000' fill-opacity='0.24'/%3E%3Cpath d='M3 0h1v3H3zM0 3h1v3H0z' fill='%23fff' fill-opacity='0.18'/%3E%3Cpath d='M5 0h1v3H5zM2 3h1v3H2z' fill='%23000' fill-opacity='0.20'/%3E%3C/svg%3E");
+}
+
+html[data-theme='dark-gallery'] {
+  /* Dark Gallery Theme (Reference Photo 1) */
+  --grain-opacity: 0.05;
+  --gallery-vignette-opacity: 0.58;
+
+  --accent-color: #ededeb;
+
+  --placard-bg: #0b0c0e;
+  --placard-hover-bg: #121317;
+  --placard-border: rgba(255, 255, 255, 0.09);
+  --placard-text: #f0f0ee;
+  --placard-sub: #8f908e;
+
+  --zoom-bg: #121316;
+  --zoom-border: rgba(255, 255, 255, 0.12);
+
+  --floor-height: clamp(38px, 6vh, 60px);
+  --plinth-ledge-height: 8px;
+  --plinth-riser-height: 7px;
+  --floor-surface: #111215;
+  --baseboard-line: rgba(255, 255, 255, 0.05);
+
+  --ceiling-junction: rgba(255, 255, 255, 0.025);
+  --ceiling-led-opacity: 0;
+  --track-color: #060709;
+  --fixture-color: #0e1013;
+
+  --gallery-nav-scrim: linear-gradient(
+    180deg,
+    rgba(6, 7, 9, 0.56) 0%,
+    rgba(6, 7, 9, 0.5574) 3.45%,
+    rgba(6, 7, 9, 0.5496) 6.9%,
+    rgba(6, 7, 9, 0.5367) 10.34%,
+    rgba(6, 7, 9, 0.5192) 13.79%,
+    rgba(6, 7, 9, 0.4973) 17.24%,
+    rgba(6, 7, 9, 0.4715) 20.69%,
+    rgba(6, 7, 9, 0.4424) 24.14%,
+    rgba(6, 7, 9, 0.4106) 27.59%,
+    rgba(6, 7, 9, 0.3768) 31.03%,
+    rgba(6, 7, 9, 0.3416) 34.48%,
+    rgba(6, 7, 9, 0.3057) 37.93%,
+    rgba(6, 7, 9, 0.2699) 41.38%,
+    rgba(6, 7, 9, 0.2348) 44.83%,
+    rgba(6, 7, 9, 0.201) 48.28%,
+    rgba(6, 7, 9, 0.169) 51.72%,
+    rgba(6, 7, 9, 0.1393) 55.17%,
+    rgba(6, 7, 9, 0.1123) 58.62%,
+    rgba(6, 7, 9, 0.0882) 62.07%,
+    rgba(6, 7, 9, 0.0672) 65.52%,
+    rgba(6, 7, 9, 0.0495) 68.97%,
+    rgba(6, 7, 9, 0.0349) 72.41%,
+    rgba(6, 7, 9, 0.0233) 75.86%,
+    rgba(6, 7, 9, 0.0145) 79.31%,
+    rgba(6, 7, 9, 0.0082) 82.76%,
+    rgba(6, 7, 9, 0.0041) 86.21%,
+    rgba(6, 7, 9, 0.0016) 89.66%,
+    rgba(6, 7, 9, 0.0005) 93.1%,
+    rgba(6, 7, 9, 0.0001) 96.55%,
+    rgba(6, 7, 9, 0) 100%
+  );
+  /* Neutral light text for navigation over the dark room */
+  --gallery-nav-text: #e1e2dd;
+  --gallery-nav-text-hover: #ffffff;
+
+  /* Archive Main Screen & Global Surface (Dark Gallery):
+     Lit by the same physically based ceiling track spotlight (`GalleryLighting`) as the exhibition;
+     surrounding walls, side posters, and right-hand metadata receive natural off-axis falloff */
+  --archive-bg: #0c0d10;
+  --archive-text: #f6f5f1;
+  --archive-topbar-text: #d2d4cf;
+  --archive-title-en: #f6f5f1;
+  --archive-title-kr: #e1e2dd;
+  --archive-action-border: #949894;
+  --archive-action-border-hover: #ffffff;
+  --archive-arrow: #d2d4cf;
+  --archive-arrow-hover: #ffffff;
+
+
+  --poster-card-bg: #101114;
+  --poster-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.76),
+    0 0 0 1px rgba(250, 250, 248, 0.04);
+  --poster-shadow-active: 0 28px 62px rgba(0, 0, 0, 0.86);
+  --poster-side-brightness: 1;
+  --poster-side-saturate: 1;
+  --poster-side-opacity: 0.82;
+  --poster-side-hover-brightness: 1.12;
+  --poster-side-hover-saturate: 1.04;
+  --poster-side-hover-opacity: 0.94;
+  --poster-hidden-brightness: 1;
+  --poster-hidden-saturate: 1;
+
+  --lightbox-backdrop-bg: rgba(6, 7, 9, 0.95);
+  --lightbox-control: #e1e2dd;
+  --lightbox-control-hover: #ffffff;
+  --lightbox-caption-text: #f6f5f1;
+  --lightbox-index-text: #c7c9c5;
+  --lightbox-note-text: #e1e2dd;
+  --lightbox-print-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.65),
+    0 20px 52px rgba(0, 0, 0, 0.8);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--archive-bg);
+  color: var(--text-primary);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.38s ease, color 0.32s ease;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+:where(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s;
+}
+
+.stage.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 10;
+}
+
+/* ==========================================================================
+   STAGE 1: HORIZONTAL ARCHIVE POSTER CAROUSEL
+   ========================================================================== */
+
+#archive-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse 78% 60% at 50% 34%, var(--wall-lit) 0%, var(--wall-base) 58%, var(--wall-edge) 100%);
+  color: var(--archive-text);
+  padding: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px)) clamp(24px, 5vw, 64px) clamp(22px, 3.2vw, 40px);
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.32s,
+    background-color 0.38s ease,
+    color 0.28s ease;
+}
+
+#archive-stage > .wall-grain-overlay {
+  z-index: 1;
+  height: var(--archive-wall-h, 100%);
+}
+
+#archive-stage > .station-ceiling {
+  z-index: 2;
+}
+
+.archive-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--archive-topbar-text);
+  transition: color 0.32s ease;
+}
+
+.archive-main {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(260px, 0.72fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 68px);
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.archive-poster-display {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.poster-stack-arena {
+  --arena-padding: 36px;
+  --arena-right-fade: 26%;
+  --arena-horizontal-mask: linear-gradient(
+    to right,
+    transparent,
+    #000 4%,
+    #000 calc(100% - var(--arena-right-fade)),
+    rgba(0, 0, 0, 0.94) calc(100% - var(--arena-right-fade) * 0.8),
+    rgba(0, 0, 0, 0.5) calc(100% - var(--arena-right-fade) * 0.5),
+    rgba(0, 0, 0, 0.06) calc(100% - var(--arena-right-fade) * 0.2),
+    transparent
+  );
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: var(--arena-padding) 0;
+  outline: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-mask-image: var(--arena-horizontal-mask);
+  /* Fade the shadow inside the bottom padding before overflow clips it. */
+  mask-image:
+    var(--arena-horizontal-mask),
+    linear-gradient(to bottom, #000 calc(100% - var(--arena-padding)), transparent);
+  mask-composite: intersect;
+}
+
+.poster-track {
+  --poster-w: min(42cqw, 38vh, 350px);
+  --poster-gap: clamp(12px, 2.2cqw, 20px);
+  display: flex;
+  align-items: center;
+  gap: var(--poster-gap);
+  width: max-content;
+  will-change: transform;
+  transition: transform var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poster-track.is-dragging,
+.poster-track.is-snapping {
+  transition: none !important;
+}
+
+.poster-card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 var(--poster-w);
+  width: var(--poster-w);
+  aspect-ratio: 2 / 3;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--poster-card-bg);
+  box-shadow: var(--poster-shadow);
+  filter:
+    blur(var(--card-blur, 0px))
+    brightness(var(--card-brightness, 1))
+    saturate(var(--card-saturate, 1));
+  opacity: var(--card-opacity, 1);
+  transition:
+    filter var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 529ms ease,
+    box-shadow 529ms ease,
+    background-color 0.38s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.poster-card.is-dragging,
+.poster-card[data-offset='0'],
+.poster-card[data-offset='-1'],
+.poster-card[data-offset='1'] {
+  will-change: filter, opacity;
+}
+
+.poster-card.is-dragging,
+.poster-card.is-snapping {
+  transition: none !important;
+}
+
+.poster-card[data-offset='0'] {
+  --card-blur: 0px;
+  --card-brightness: 1;
+  --card-saturate: 1;
+  --card-opacity: 1;
+  z-index: 3;
+  cursor: grab;
+  box-shadow: var(--poster-shadow-active);
+}
+
+html[data-theme='warm-gallery'] .poster-card[data-offset='0'] {
+  box-shadow:
+    0 2px 5px rgba(46, 37, 27, 0.13),
+    0 10px 22px -4px rgba(46, 37, 27, 0.18);
+}
+
+.poster-card[data-offset='0']:active {
+  cursor: grabbing;
+}
+
+.poster-card[data-offset='-1'],
+.poster-card[data-offset='1'] {
+  --card-blur: 1.6px;
+  --card-brightness: var(--poster-side-brightness);
+  --card-saturate: var(--poster-side-saturate);
+  --card-opacity: var(--poster-side-opacity);
+  z-index: 2;
+  cursor: pointer;
+}
+
+.poster-card[data-offset='-1']:hover:not(.is-dragging),
+.poster-card[data-offset='1']:hover:not(.is-dragging) {
+  --card-blur: 0.8px;
+  --card-brightness: var(--poster-side-hover-brightness);
+  --card-saturate: var(--poster-side-hover-saturate);
+  --card-opacity: var(--poster-side-hover-opacity);
+}
+
+.poster-card[data-offset='hidden'] {
+  --card-blur: 2.4px;
+  --card-brightness: var(--poster-hidden-brightness);
+  --card-saturate: var(--poster-hidden-saturate);
+  --card-opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* Same physical GalleryLighting spotlight field mapped onto each poster card:
+   ::before applies mesopic desaturation in low-lux zones (equivalent to .station-art-desat)
+   ::after  applies incident-light Lambertian shading (equivalent to .station-art-light) */
+.poster-card::before,
+.poster-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--archive-strip-w, 100%);
+  height: 100%;
+  pointer-events: none;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transform: translate3d(var(--card-light-ox, 0px), 0, 0);
+  transition: transform var(--poster-slide-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poster-card::before {
+  z-index: 1;
+  display: none;
+  background-image: var(--archive-art-desat-map, none);
+  mix-blend-mode: saturation;
+}
+
+html[data-theme='dark-gallery'] .poster-card::before {
+  display: block;
+}
+
+.poster-card::after {
+  z-index: 2;
+  background-image: var(--archive-art-light-map, none);
+  mix-blend-mode: multiply;
+}
+
+.poster-card.is-dragging::before,
+.poster-card.is-dragging::after,
+.poster-card.is-snapping::before,
+.poster-card.is-snapping::after {
+  transition: none !important;
+}
+
+.poster-meta-panel {
+  display: grid;
+  min-width: 0;
+  container-type: inline-size;
+  text-align: left;
+  gap: 28px;
+}
+
+.poster-meta-copy {
+  display: grid;
+  align-content: safe end;
+  gap: 8px;
+  min-block-size: 11.5rem;
+  overflow-wrap: anywhere;
+}
+
+.meta-title-en {
+  margin: 0;
+  font-size: clamp(30px, 16cqi, 64px);
+  transition: color 0.32s ease;
+}
+
+.meta-title-kr {
+  margin: 0;
+  font-size: 16.5px;
+  color: var(--archive-title-kr);
+  transition: color 0.32s ease;
+}
+
+.meta-title-en + .meta-title-kr {
+  margin-block-start: 8px;
+}
+
+.meta-byline {
+  margin: 4px 0 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  transition: color 0.32s ease;
+}
+
+.poster-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 28px;
+}
+
+.btn-enter-minimal {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--archive-action-border);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--archive-title-en);
+  transition: border-color 0.25s ease, gap 0.25s ease, color 0.32s ease;
+}
+
+.btn-enter-minimal:hover {
+  border-color: var(--archive-action-border-hover);
+  color: rgba(244, 244, 242, 0.92);
+  gap: 14px;
+}
+
+html:not([data-theme='dark-gallery']) .btn-enter-minimal:hover {
+  color: var(--archive-title-en);
+}
+
+html[data-theme='dark-gallery'] .poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal {
+  border-bottom-color: var(--archive-action-border);
+}
+
+html[data-theme='dark-gallery'] .poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal:hover {
+  border-bottom-color: var(--archive-action-border-hover);
+}
+
+.poster-arrows {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.archive-counter {
+  color: var(--archive-topbar-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  transition: color 0.32s ease;
+}
+
+#archive-stage.is-browsing-posters :focus-visible {
+  outline: none;
+}
+
+#archive-stage:not(.is-browsing-posters) .archive-main:has(.poster-stack-arena:focus-visible) :is(.archive-counter, #archive-load-message) {
+  background-color: var(--archive-text);
+  color: var(--archive-bg);
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  #archive-stage:not(.is-browsing-posters) .archive-main:has(.poster-stack-arena:focus-visible) :is(.archive-counter, #archive-load-message) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+.btn-bare-arrow {
+  font-size: 16px;
+  color: var(--archive-arrow);
+  padding: 4px;
+  transition: color 0.2s ease;
+}
+
+.btn-bare-arrow:hover {
+  color: var(--archive-arrow-hover);
+}
+
+/* ==========================================================================
+   ARCHIVE AND GALLERY TRANSITION
+   ========================================================================== */
+
+#archive-stage.is-transitioning {
+  visibility: visible;
+  pointer-events: none;
+  z-index: 20;
+  transition: none;
+  transform-origin: 50% 48%;
+  will-change: transform, opacity;
+}
+
+#archive-stage.is-exit-target {
+  opacity: 0;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 20;
+  transition: none;
+  transform-origin: 50% 48%;
+  will-change: transform, opacity;
+}
+
+/* ==========================================================================
+   STAGE 2: HORIZONTAL WALL-SLIDE EXHIBITION HALL
+   ========================================================================== */
+
+#gallery-stage {
+  background: var(--wall-base);
+  display: flex;
+  flex-direction: column;
+  transition: background 0.4s ease;
+}
+
+#gallery-stage.is-entering {
+  z-index: 10;
+  transition: none;
+  pointer-events: none;
+}
+
+#gallery-stage.is-leaving {
+  z-index: 10;
+  transition: none;
+  pointer-events: none;
+}
+
+#gallery-stage.is-entering .wall-grain-overlay,
+#gallery-stage.is-entering .gallery-viewport::after {
+  opacity: 0;
+}
+
+.gallery-hud-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: clamp(14px, 1.8vw, 20px) clamp(20px, 3.5vw, 44px);
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.gallery-hud-top::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(96px, 13vh, 132px);
+  background: var(--gallery-nav-scrim);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gallery-nav {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.gallery-nav .btn-theme-toggle {
+  pointer-events: auto;
+  color: var(--gallery-nav-text);
+  border-color: rgb(239 239 235 / 0.42);
+}
+
+.gallery-nav .btn-theme-toggle:is(:hover, :focus-visible) {
+  color: var(--gallery-nav-text-hover);
+  border-color: var(--gallery-nav-text-hover);
+}
+
+.hud-text-link {
+  pointer-events: auto;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--gallery-nav-text);
+  text-shadow:
+    0 1px 6px rgba(16, 15, 14, 0.36),
+    0 1px 2px rgba(16, 15, 14, 0.24);
+  padding: 4px 2px;
+  transition: color 0.2s ease, opacity 0.2s ease;
+  white-space: nowrap;
+}
+
+.hud-text-link:hover {
+  color: var(--gallery-nav-text-hover);
+}
+
+.hud-text-link:focus-visible {
+  outline: 1.5px solid var(--gallery-nav-text-hover);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.gallery-viewport {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+  outline: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  background:
+    radial-gradient(ellipse 78% 60% at 50% 34%, var(--wall-lit) 0%, var(--wall-base) 58%, var(--wall-edge) 100%);
+}
+
+.gallery-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 70% at 50% 46%, transparent 42%, rgb(0 0 0 / 0.38) 72%, #000 100%);
+  opacity: var(--gallery-vignette-opacity);
+  transition: opacity 0.28s ease;
+}
+
+.gallery-viewport:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -3px;
+}
+
+.gallery-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.gallery-camera {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-camera.is-zoom-animating {
+  will-change: transform;
+}
+
+.gallery-viewport.is-placard-zoomed {
+  cursor: zoom-out;
+}
+
+.gallery-viewport.is-placard-zoomed .gallery-wall-track {
+  will-change: auto;
+}
+
+.gallery-viewport.is-placard-zoomed .artwork-collection {
+  pointer-events: none;
+}
+
+#gallery-stage.is-placard-zoomed :is(.gallery-hud-top, .gallery-hud-bottom, .wall-edge-arrow) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wall-grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: var(--grain-opacity);
+  background-image: var(--wall-grain-tile, none);
+  background-repeat: repeat;
+  background-size: 160px 160px;
+  transition: opacity 0.28s ease;
+}
+
+/* Architectural Floor / Dark Plinth */
+.gallery-floor-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.plinth-ledge {
+  height: var(--plinth-ledge-height);
+  background: linear-gradient(180deg, #191a1d 0%, #0f1013 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  transition: height 0.35s ease;
+}
+
+.plinth-riser {
+  height: var(--plinth-riser-height);
+  background: #060708;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  transition: height 0.35s ease;
+}
+
+.floor-surface {
+  height: calc(var(--floor-height) - var(--plinth-ledge-height) - var(--plinth-riser-height));
+  min-height: 16px;
+  border-top: 1px solid var(--baseboard-line);
+  background: var(--floor-surface);
+}
+
+/* Full-width Wall Stations (zero awkward half-cut cards at screen edges) */
+.gallery-wall-track {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  height: calc(100% - var(--floor-height));
+  will-change: transform;
+}
+
+.gallery-wall-track.is-animating {
+  transition: transform 914ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exhibit-station {
+  position: relative;
+  flex: 0 0 100vw;
+  width: 100vw;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 58px clamp(28px, 6vw, 88px) 34px;
+}
+
+.exhibit-station:not(.is-near) {
+  visibility: hidden;
+}
+
+.station-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  transition: opacity 1.05s ease;
+  background: radial-gradient(ellipse 46% 42% at 50% 34%, rgba(255, 250, 240, 0.36) 0%, transparent 74%);
+}
+
+html[data-theme='dark-gallery'] .station-spotlight {
+  background:
+    radial-gradient(ellipse 24% 24% at 40% 18%, rgba(252, 250, 245, 0.2) 0%, transparent 74%),
+    radial-gradient(ellipse 24% 24% at 56% 18%, rgba(252, 250, 245, 0.2) 0%, transparent 74%),
+    radial-gradient(ellipse 52% 48% at 48% 46%, rgba(250, 249, 246, 0.08) 0%, transparent 76%);
+}
+
+.exhibit-station.is-active .station-spotlight {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   PHYSICALLY BASED GALLERY LIGHTING (js/gallery-lighting.js)
+   ========================================================================== */
+
+.exhibit-station.is-lit .station-spotlight {
+  display: none;
+}
+
+/* Rendered irradiance map: ceiling + wall + glossy floor */
+.station-light-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.station-light-canvas.is-ready {
+  opacity: 1;
+}
+
+/* Mesopic desaturation in low-lux zones (Hunt/Purkinje effect, zero blur) */
+.station-art-desat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: saturation;
+}
+
+/* Physically projected 3D multi-light canvas & placard wall shadows */
+.station-shadow-canvas {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* Same light falling on the artworks (multiply, clipped to canvases) */
+.station-art-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* Physical 2D irradiance mapped onto wall vinyl / silkscreen typography */
+.vinyl-lit-text {
+  background-image:
+    var(--station-vinyl-light-map),
+    linear-gradient(var(--vinyl-ink, currentColor), var(--vinyl-ink, currentColor));
+  background-origin: border-box;
+  background-size: var(--station-wall-w, 100%) var(--station-wall-h, 100%), 100% 100%;
+  background-position: var(--vinyl-ox, 0px) var(--vinyl-oy, 0px), 0 0;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+}
+
+.title-wall-line.vinyl-lit-text {
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+
+/* Mirror image on the polished floor: flipped about the floor line */
+.station-reflection {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: inherit;
+  pointer-events: none;
+  transform: scaleY(-1);
+  transform-origin: 50% 100%;
+}
+
+.reflection-layer {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+/* Ceiling band with linear LED strip and track spots */
+.station-ceiling {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--ceiling-h);
+  z-index: 1;
+  pointer-events: none;
+  border-bottom: 1px solid var(--ceiling-junction);
+}
+
+.ceiling-led {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34%;
+  height: 2px;
+  background: #fffdf8;
+  box-shadow:
+    0 0 4px 1px rgba(255, 255, 255, 0.95),
+    0 0 16px 3px rgba(255, 250, 240, 0.55);
+  opacity: var(--ceiling-led-opacity);
+}
+
+.ceiling-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64%;
+  height: 3px;
+  background: var(--track-color);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.track-spot {
+  position: absolute;
+  top: 64%;
+  width: 0;
+  height: 0;
+}
+
+.track-spot-stem {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 6px;
+  background: var(--track-color);
+}
+
+/* Lamp head seen from the room, tilted 30° toward the wall */
+.track-spot-head {
+  position: absolute;
+  left: -5px;
+  top: 5px;
+  width: 10px;
+  height: 9px;
+  border-radius: 2px 2px 4px 4px;
+  background: var(--fixture-color);
+  transform-origin: 50% 0;
+  transform: rotate(var(--spot-yaw, 0deg));
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.12),
+    0 3px 6px -2px rgba(0, 0, 0, 0.25);
+}
+
+/* Lens glow at the wall-facing end (recessed anti-glare snoot lip) */
+.track-spot-head::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(255, 236, 200, calc(0.92 * var(--spot-intensity, 1)));
+  box-shadow: 0 1px 6px 2px rgba(255, 226, 180, calc(0.52 * var(--spot-intensity, 1)));
+}
+
+html[data-theme='dark-gallery'] .track-spot-head {
+  box-shadow:
+    inset 0 -1px 0 rgba(248, 247, 242, 0.09),
+    0 2px 5px -2px rgba(0, 0, 0, 0.7);
+}
+
+html[data-theme='dark-gallery'] .track-spot-head::after {
+  background: rgba(252, 250, 245, calc(0.54 * var(--spot-intensity, 1)));
+  box-shadow: 0 1px 4px 1px rgba(245, 244, 238, calc(0.24 * var(--spot-intensity, 1)));
+}
+
+/* ==========================================================================
+   STATION 0: GIANT TITLE WALL (Reference Photo 3)
+   ========================================================================== */
+
+.station-title-wall {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(100%, 900px);
+}
+
+.title-wall-row {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(16px, 2.5vw, 30px);
+  flex-wrap: wrap;
+}
+
+.title-wall-display {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(25px, min(10vw, 17svh), 114px);
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme='dark-gallery'] .title-wall-display {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.72),
+    0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.title-wall-sidemeta {
+  margin-top: 0.32em;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: clamp(11px, 1vw, 12.5px);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+html[data-theme='dark-gallery'] .title-wall-sidemeta {
+  color: var(--text-secondary);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.title-wall-sub {
+  margin-top: 22px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+html[data-theme='dark-gallery'] .title-wall-sub {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.title-wall-korean {
+  font-size: clamp(17px, 2vw, 24px);
+  color: var(--text-primary);
+}
+
+/* The archive and title wall share each exhibition's typography and ink. */
+:is(.meta-title-en, .title-wall-display) {
+  font-family: var(--exhibit-title-font, var(--font-display));
+  font-weight: var(--exhibit-title-weight, 700);
+  font-style: var(--exhibit-title-slant, normal);
+  line-height: var(--exhibit-title-leading, 1);
+  letter-spacing: var(--exhibit-title-tracking, -0.025em);
+  text-transform: var(--exhibit-title-case, none);
+  color: var(--exhibit-title-ink, var(--text-primary));
+}
+
+.exhibition-title-line {
+  display: block;
+}
+
+.exhibition-title-line + .exhibition-title-line {
+  padding-inline-start: var(--exhibit-line-indent, 0);
+  font-size: var(--exhibit-line-size, 1em);
+  color: var(--exhibit-line-ink, inherit);
+}
+
+:is(.meta-title-kr, .title-wall-korean) {
+  font-family: var(--exhibit-korean-font, var(--font-serif));
+  font-weight: var(--exhibit-korean-weight, 500);
+  letter-spacing: var(--exhibit-korean-tracking, -0.01em);
+}
+
+:is(.title-wall-sidemeta, .title-wall-sub > span:last-child) {
+  font-family: var(--exhibit-detail-font, var(--font-sans));
+}
+
+.poster-meta-panel[data-title-style]:not([data-title-style='']) .btn-enter-minimal {
+  border-bottom-color: var(--exhibit-action-ink, var(--exhibit-line-ink, var(--exhibit-title-ink, var(--archive-action-border))));
+}
+
+/* ==========================================================================
+   STATION 1: DIRECT-ON-WALL ARTIST STATEMENT (Zero Boxes / Cards)
+   ========================================================================== */
+
+.station-statement-wall {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.statement-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.statement-heading {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.statement-paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 14.5px;
+  line-height: 1.9;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-secondary);
+}
+
+.statement-paragraphs p {
+  margin: 0;
+}
+
+.statement-quote {
+  margin: 6px 0 0;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--station-accent, var(--accent-color));
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 16.5px;
+  line-height: 1.75;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.statement-signature {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+html[data-theme='dark-gallery'] .station-statement-wall {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
+}
+
+/* ==========================================================================
+   ARTWORK STATIONS (MIXED LAYOUTS + FRAMELESS CANVAS PRINTS + PLACARD)
+   ========================================================================== */
+
+.station-artwork-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 14px clamp(18px, 2.2vw, 32px);
+  width: max-content;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.artwork-collection {
+  display: grid;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  justify-items: center;
+}
+
+.layout-single-hero {
+  --hero-h: min(65vh, 590px);
+  --hero-w: min(calc(var(--hero-h) * var(--panel-ratio)), 56vw, 720px);
+}
+
+.layout-single-hero .artwork-collection {
+  grid-template-columns: var(--hero-w);
+}
+
+.layout-single-hero .artwork-panel {
+  width: var(--hero-w);
+  height: calc(var(--hero-w) / var(--panel-ratio));
+}
+
+.layout-diptych {
+  --panel-h: min(50vh, 440px);
+  --panel-w: min(26vw, 330px, calc(var(--panel-h) * var(--panel-ratio)));
+}
+
+.layout-diptych .artwork-collection {
+  grid-template-columns: repeat(2, var(--panel-w));
+  gap: 24px;
+}
+
+.layout-diptych .artwork-panel {
+  width: var(--panel-w);
+  height: calc(var(--panel-w) / var(--panel-ratio));
+}
+
+.layout-triptych {
+  --panel-h: min(44vh, 370px);
+  --panel-w: min(19vw, 240px, calc(var(--panel-h) * var(--panel-ratio)));
+}
+
+.layout-triptych .artwork-collection {
+  grid-template-columns: repeat(3, var(--panel-w));
+  gap: 20px;
+}
+
+.layout-triptych .artwork-panel {
+  width: var(--panel-w);
+  height: calc(var(--panel-w) / var(--panel-ratio));
+}
+
+.layout-grid-3x3 {
+  --panel-h: min(19.5vh, 174px);
+  --panel-w: calc(var(--panel-h) * 4 / 5);
+}
+
+.layout-grid-3x3 .artwork-collection {
+  grid-template-columns: repeat(3, var(--panel-w));
+  gap: 14px;
+}
+
+.layout-grid-3x3 .artwork-panel {
+  width: var(--panel-w);
+  height: var(--panel-h);
+}
+
+.layout-grid-2x4 {
+  --panel-w: min(calc(min(27.5vh, 244px) * 3 / 4), calc((100vw - 360px) / 4));
+  --panel-h: calc(var(--panel-w) * 4 / 3);
+}
+
+.layout-grid-2x4 .artwork-collection {
+  grid-template-columns: repeat(4, var(--panel-w));
+  gap: 16px;
+}
+
+.layout-grid-2x4 .artwork-panel {
+  width: var(--panel-w);
+  height: var(--panel-h);
+}
+
+/* Frameless gallery-wrapped stretched canvas print */
+.artwork-panel {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 1px;
+  background: #ece8df;
+  cursor: zoom-in;
+  box-shadow:
+    0 1px 2px rgb(24 21 17 / 0.22),
+    1px 4px 7px -2px rgb(24 21 17 / 0.25);
+}
+
+.artwork-panel:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 6px;
+}
+
+.artwork-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.artwork-panel.artwork-placeholder {
+  display: grid;
+  place-items: center;
+  border: 1px dashed currentColor;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: clamp(.6rem, 1.7vw, .82rem);
+  box-shadow: none;
+  cursor: default;
+}
+
+.station-artwork-stage [data-layout-key][hidden] { display: none; }
+
+/* Subtle cotton canvas weave texture */
+.artwork-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-image: var(--canvas-weave-pattern);
+  background-size: 5px 5px;
+  mix-blend-mode: soft-light;
+  opacity: 0.56;
+}
+
+/* Gallery-wrap stretched edge roll-off & matte overhead light catch */
+.artwork-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 246, 0.06) 0%,
+    rgba(255, 252, 246, 0) 20%,
+    rgba(0, 0, 0, 0) 80%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 252, 245, 0.34),
+    inset 1px 0 2px rgba(255, 252, 245, 0.08),
+    inset -1px 0 2px rgba(255, 252, 245, 0.08),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.24);
+}
+
+/* Finer weave & tighter wall shadow for smaller multi-panel canvas grids */
+.layout-grid-3x3 .artwork-panel,
+.layout-grid-2x4 .artwork-panel {
+  box-shadow:
+    0 1px 1px rgb(24 21 17 / 0.20),
+    1px 3px 5px -2px rgb(24 21 17 / 0.25);
+}
+
+.layout-grid-3x3 .artwork-panel::before,
+.layout-grid-2x4 .artwork-panel::before {
+  background-size: 4px 4px;
+  opacity: 0.48;
+}
+
+html[data-theme='dark-gallery'] .artwork-panel {
+  background: #141518;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.52), 1px 4px 7px -2px rgb(0 0 0 / 0.52);
+}
+
+html[data-theme='dark-gallery'] .artwork-panel::after {
+  box-shadow:
+    inset 0 1px 1px rgba(252, 251, 248, 0.18),
+    inset 1px 0 2px rgba(252, 251, 248, 0.05),
+    inset -1px 0 2px rgba(252, 251, 248, 0.05),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.36);
+}
+
+/* Wall-mounted foamboard rendering the exact museum caption card at wall scale. */
+.wall-label {
+  --placard-scale: 0.2265;
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  width: clamp(148px, 11vw, 160px);
+  aspect-ratio: 680 / 300;
+  padding: 0;
+  border-radius: 0;
+  cursor: zoom-in;
+  box-shadow: 0 1px 1.5px rgb(15 14 12 / 0.28);
+}
+
+.wall-label.is-zoom-target {
+  cursor: default;
+}
+
+.wall-label:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+.wall-label.is-zoom-target:focus-visible {
+  outline-offset: 1px;
+}
+
+.wall-label-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 680px;
+  min-height: 300px;
+  max-height: 480px;
+  transform-origin: 0 0;
+  transform: scale(var(--placard-scale));
+  overflow: hidden;
+}
+
+.placard-sharp-layer {
+  position: absolute;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 0;
+  cursor: default;
+  user-select: text;
+  transform-origin: 0 0;
+  transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.placard-sharp-layer[hidden] {
+  display: none;
+}
+
+.placard-sharp-layer.is-zoom-animating {
+  will-change: transform;
+}
+
+.placard-sharp-layer:focus-visible {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.placard-sharp-layer .wall-label-surface {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+
+/* ==========================================================================
+   FINAL STATION: CLOSING CREDIT WALL
+   ========================================================================== */
+
+.station-credit-wall {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 620px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+html[data-theme='dark-gallery'] .station-credit-wall {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
+}
+
+.credit-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(19px, 2.2vw, 26px);
+  line-height: 1.65;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.credit-line {
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.credit-actions {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 6px;
+}
+
+.btn-credit-link {
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--placard-border);
+  transition: border-color 0.2s ease, opacity 0.2s ease, filter 0.25s ease;
+}
+
+.btn-credit-link:hover,
+.btn-credit-link:focus-visible {
+  border-color: var(--text-primary);
+  filter: brightness(1.28);
+}
+
+/* ==========================================================================
+   BARE NAVIGATION ARROWS & UNBOXED BOTTOM SCRUBBER
+   ========================================================================== */
+
+.wall-edge-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  width: 38px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  color: var(--text-muted);
+  transition: color 0.28s ease, opacity 0.28s ease;
+}
+
+.wall-edge-arrow:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.wall-edge-arrow:disabled {
+  opacity: 0.16;
+  cursor: default;
+}
+
+html[data-theme='dark-gallery'] .wall-edge-arrow:not(:disabled) {
+  color: var(--text-secondary);
+}
+
+html[data-theme='dark-gallery'] .wall-edge-arrow:hover:not(:disabled),
+html[data-theme='dark-gallery'] .wall-edge-arrow:focus-visible:not(:disabled) {
+  color: var(--text-primary);
+}
+
+html[data-theme='dark-gallery'] .wall-edge-arrow:disabled {
+  opacity: 0.28;
+  color: rgba(214, 215, 213, 0.07);
+}
+
+.wall-edge-prev {
+  left: clamp(10px, 1.8vw, 28px);
+}
+
+.wall-edge-next {
+  right: clamp(10px, 1.8vw, 28px);
+}
+
+.gallery-hud-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.gallery-scrubber {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scrubber-tick {
+  width: 16px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scrubber-tick::after {
+  content: '';
+  width: 100%;
+  height: 1.5px;
+  background: var(--text-muted);
+  opacity: 0.24;
+  transition: opacity 0.25s ease, height 0.25s ease, background 0.25s ease;
+}
+
+.scrubber-tick:hover::after {
+  opacity: 0.45;
+}
+
+.scrubber-tick.is-active::after {
+  height: 2.5px;
+  opacity: 0.55;
+  background: var(--text-primary);
+}
+
+.scrubber-tick.is-active:hover::after {
+  opacity: 0.72;
+}
+
+html[data-theme='dark-gallery'] .scrubber-tick::after {
+  background: var(--text-muted);
+  opacity: 0.58;
+}
+
+html[data-theme='dark-gallery'] .scrubber-tick:is(.is-active, :hover, :focus-visible)::after {
+  background: var(--text-primary);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   PLACARD CAMERA ZOOM CONTROLS
+   ========================================================================== */
+
+.placard-zoom-close-btn {
+  position: fixed;
+  top: 22px;
+  right: 28px;
+  z-index: 80;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--lightbox-control);
+  transition: color 0.2s ease, opacity 0.25s ease;
+}
+
+.placard-zoom-close-btn[hidden] {
+  display: none;
+}
+
+.placard-zoom-close-btn:hover,
+.placard-zoom-close-btn:focus-visible {
+  color: var(--lightbox-control-hover);
+}
+
+/* ==========================================================================
+   OVERLAY 5: CLEAN PHOTO CLOSE-UP LIGHTBOX
+   ========================================================================== */
+
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.26s ease, visibility 0.26s ease;
+}
+
+.photo-lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-property: opacity;
+}
+
+.lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--lightbox-backdrop-bg);
+}
+
+.lightbox-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lightbox-close-btn {
+  position: absolute;
+  top: 22px;
+  right: 28px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--lightbox-control);
+}
+
+.lightbox-close-btn:hover,
+.lightbox-close-btn:focus-visible {
+  color: var(--lightbox-control-hover);
+}
+
+.lightbox-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 32px);
+  max-width: 94vw;
+  max-height: 88vh;
+}
+
+.lightbox-nav-btn {
+  font-size: 28px;
+  color: var(--lightbox-control);
+  padding: 10px;
+}
+
+.lightbox-nav-btn:hover,
+.lightbox-nav-btn:focus-visible {
+  color: var(--lightbox-control-hover);
+}
+
+.lightbox-nav-btn[hidden] {
+  display: none;
+}
+
+.lightbox-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.lightbox-canvas-print {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 1px;
+  box-shadow: var(--lightbox-print-shadow);
+}
+
+.lightbox-canvas-print img {
+  display: block;
+  max-width: min(82vw, 940px);
+  max-height: 76vh;
+  width: auto;
+  height: auto;
+}
+
+.lightbox-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--lightbox-caption-text);
+  font-size: 12.5px;
+}
+
+.lightbox-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: var(--lightbox-index-text);
+}
+
+.lightbox-note {
+  color: var(--lightbox-note-text);
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+@media (max-width: 1032px) {
+  #archive-stage {
+    overflow-y: auto;
+  }
+
+  .archive-main {
+    flex: 1 0 auto;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-content: center;
+  }
+
+  .poster-stack-arena {
+    --arena-padding: 24px;
+    --arena-right-fade: 12%;
+  }
+
+  .poster-track {
+    --poster-w: min(72cqw, 37svh, 320px);
+    --poster-gap: 14px;
+  }
+
+  .poster-meta-panel {
+    text-align: center;
+  }
+
+  [data-title-style='light-section'] .meta-title-en {
+    justify-self: center;
+    text-align: left;
+  }
+
+  .poster-actions {
+    justify-content: center;
+  }
+
+  .exhibit-station {
+    padding: 58px 20px 34px;
+  }
+
+  .exhibit-station[data-type='title'],
+  .exhibit-station[data-type='statement'],
+  .exhibit-station[data-type='credits'] {
+    padding-inline: clamp(28px, 8.5vw, 48px);
+  }
+
+  .station-statement-wall {
+    max-height: 100%;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  .station-artwork-stage {
+    --available-art-height: max(84px, calc(100svh - var(--floor-height) - 162px));
+    column-gap: 18px;
+  }
+
+  .artwork-collection {
+    isolation: isolate;
+  }
+
+  .layout-single-hero {
+    --hero-h: min(46vh, 380px);
+    --hero-w: min(calc(var(--hero-h) * var(--panel-ratio)), 82vw);
+  }
+
+  .layout-diptych .artwork-collection {
+    width: min(88vw, 350px, calc(var(--available-art-height) * var(--panel-ratio) * 2 + 12px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .layout-diptych .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-triptych .artwork-collection {
+    width: min(90vw, 360px, calc(var(--available-art-height) * var(--panel-ratio) * 3 + 16px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-triptych .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-grid-3x3 .artwork-collection {
+    width: min(86vw, 340px, calc(var(--available-art-height) * 0.8 + 3.2px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-grid-3x3 .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .layout-grid-2x4 .artwork-collection {
+    width: min(88vw, 352px, calc(var(--available-art-height) * 1.5 + 12px));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .layout-grid-2x4 .artwork-panel {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+
+  .wall-edge-arrow {
+    display: none;
+  }
+}
+
+@media (600px <= width <= 1100px) and (min-height: 550px),
+       (1100px < width <= 1600px) and (min-height: 550px) and (any-pointer: coarse) {
+  .exhibit-station[data-type='artwork'] {
+    container-type: size;
+  }
+
+  .station-artwork-stage {
+    /* Size prints from the wall's shorter side, with space for the placard. */
+    --panel-gap: clamp(8px, 1.5cqmin, 16px);
+    --collection-width: min(100cqw, calc(var(--collection-scale) * 100cqmin));
+    --collection-height: calc(100cqh - max(74px, var(--wall-label-height, 0px) + 14px));
+    --panel-w: min(
+      calc((var(--collection-width) - (var(--columns) - 1) * var(--panel-gap)) / var(--columns)),
+      calc((var(--collection-height) - (var(--rows) - 1) * var(--panel-gap)) / var(--rows) * var(--panel-ratio))
+    );
+  }
+
+  .station-artwork-stage .artwork-collection {
+    width: fit-content;
+    grid-template-columns: repeat(var(--columns), var(--panel-w));
+    gap: var(--panel-gap);
+    isolation: isolate;
+  }
+
+  .station-artwork-stage .artwork-panel {
+    width: var(--panel-w);
+    height: auto;
+    aspect-ratio: var(--panel-ratio);
+  }
+
+  .layout-single-hero {
+    --columns: 1;
+    --rows: 1;
+    --collection-scale: 0.58;
+  }
+
+  .layout-diptych {
+    --columns: 2;
+    --rows: 1;
+    --collection-scale: 0.84;
+  }
+
+  .layout-triptych {
+    --columns: 3;
+    --rows: 1;
+    --collection-scale: 0.98;
+  }
+
+  .layout-grid-3x3 {
+    --columns: 3;
+    --rows: 3;
+    --collection-scale: 0.78;
+  }
+
+  .layout-grid-2x4 {
+    --columns: 4;
+    --rows: 2;
+    --collection-scale: 1;
+  }
+
+  .lightbox-canvas-wrap {
+    --lightbox-gap: clamp(12px, 2vw, 24px);
+    --lightbox-nav-width: 36px;
+    gap: var(--lightbox-gap);
+  }
+
+  .lightbox-nav-btn {
+    flex: 0 0 var(--lightbox-nav-width);
+  }
+
+  .lightbox-canvas-print img {
+    max-width: min(88vmin, calc(100vw - 48px - 2 * (var(--lightbox-nav-width) + var(--lightbox-gap))), 940px);
+    max-height: min(76svh, calc(100svh - 112px));
+  }
+}
+
+@media (900px <= width <= 1032px) and (orientation: landscape) {
+  #archive-stage {
+    padding: calc(var(--ceiling-h) + clamp(10px, 1.6svh, 18px)) 4vw clamp(18px, 3.5svh, 28px);
+  }
+
+  .archive-topbar {
+    font-size: 13px;
+  }
+
+  .btn-theme-toggle {
+    width: 96px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+
+  .theme-toggle-icon,
+  .theme-toggle-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .archive-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: clamp(48px, 6vw, 64px);
+  }
+
+  .poster-track {
+    --poster-w: min(74cqw, 45svh, 365px);
+    --poster-gap: 18px;
+  }
+
+  .poster-meta-panel {
+    text-align: left;
+  }
+
+  .poster-meta-copy {
+    min-block-size: 13rem;
+  }
+
+  .meta-title-en {
+    font-size: clamp(40px, 21cqi, 74px);
+  }
+
+  [data-title-style='light-section'] .meta-title-en {
+    justify-self: start;
+  }
+
+  [data-title-style='nocturne'] .meta-title-en {
+    font-size: clamp(40px, 17cqi, 67px);
+    letter-spacing: 0.018em;
+  }
+
+  .meta-title-kr {
+    font-size: 21px;
+  }
+
+  .meta-byline {
+    font-size: 15px;
+  }
+
+  .poster-actions {
+    justify-content: flex-start;
+  }
+
+  .btn-enter-minimal {
+    font-size: 16px;
+  }
+
+  .archive-counter {
+    font-size: 13px;
+  }
+
+  .btn-bare-arrow {
+    font-size: 20px;
+    padding: 6px;
+  }
+}
+
+/* Crossfade the rendered wall and its colours before bringing up the dark-room lights. */
+html[data-theme-switching]::view-transition {
+  pointer-events: none;
+}
+
+html[data-theme-switching]::view-transition-group(root),
+html[data-theme-switching]::view-transition-old(root),
+html[data-theme-switching]::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease-in-out;
+}
+
+.theme-wall-snapshot {
+  filter: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-spotlight-phase='waiting'] > .station-light-canvas:not(.theme-wall-snapshot),
+  [data-spotlight-phase='waiting'] .exhibit-station.is-active > .station-light-canvas:not(.theme-wall-snapshot) {
+    filter: brightness(0.30);
+  }
+
+  [data-spotlight-phase='waiting'] :is(.poster-img, .exhibit-station.is-active .artwork-panel img) {
+    filter: brightness(0.52);
+  }
+
+  [data-spotlight-phase='waiting'] .track-spot-head::after {
+    opacity: 0.08;
+  }
+
+  [data-spotlight-phase='igniting'] > .station-light-canvas:not(.theme-wall-snapshot),
+  [data-spotlight-phase='igniting'] .exhibit-station.is-active > .station-light-canvas:not(.theme-wall-snapshot) {
+    animation: wall-spotlight-on 360ms 40ms ease-out both;
+  }
+
+  [data-spotlight-phase='igniting'] :is(.poster-img, .exhibit-station.is-active .artwork-panel img) {
+    animation: artwork-spotlight-on 360ms 40ms ease-out both;
+  }
+
+  [data-spotlight-phase='igniting'] .track-spot-head::after {
+    animation: spotlight-lens-on 240ms ease-out both;
+  }
+}
+
+@keyframes wall-spotlight-on {
+  from { filter: brightness(0.30); }
+  to { filter: brightness(1); }
+}
+
+@keyframes artwork-spotlight-on {
+  from { filter: brightness(0.52); }
+  to { filter: brightness(1); }
+}
+
+@keyframes spotlight-lens-on {
+  from { opacity: 0.08; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #archive-stage {
+    transition-property: background-color, color;
+  }
+
+  .poster-card::before,
+  .poster-card::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .stage,
+  .poster-track,
+  .poster-card,
+  .gallery-wall-track,
+  .gallery-camera,
+  .placard-sharp-layer,
+  .gallery-hud-top,
+  .gallery-hud-bottom {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.archive-load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.archive-load[hidden],
+.poster-meta-panel[hidden] {
+  display: none;
+}
+
+.archive-poster-display:has(.archive-load:not([hidden])) {
+  position: relative;
+  min-height: 12rem;
+}
+
+/* The same proportional artwork wall is used in preview and public viewing. */
+.exhibit-station:has(.layout-positioned) {
+  container-type: size;
+}
+
+.exhibit-station .station-artwork-stage.layout-positioned {
+  position: relative;
+  display: block;
+  flex: none;
+  width: min(94cqw, 93cqh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.layout-positioned .artwork-collection {
+  display: contents;
+}
+
+.station-artwork-stage.layout-positioned :is(.artwork-panel, .wall-label) {
+  position: absolute;
+  inset: var(--box-y) auto auto var(--box-x);
+  width: var(--box-w);
+  height: var(--box-h);
+  aspect-ratio: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  zoom: 1;
+}
+
+.station-artwork-stage.layout-positioned .wall-label {
+  padding: 0;
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .station-artwork-stage:not(.layout-positioned) {
+    --available-art-height: max(84px, calc(100svh - var(--floor-height) - 106px - var(--wall-label-height, 68px)));
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .layout-single-hero {
+    --hero-h: min(46vh, 380px, var(--available-art-height));
+  }
+}
+
+@media (max-width: 599px) {
+  .exhibit-station .station-artwork-stage.layout-positioned {
+    width: min(94cqw, 93cqh * 4 / 5);
+    aspect-ratio: 4 / 5;
+  }
+}

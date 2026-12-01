@@ -1,0 +1,47 @@
+name: c2gnoex
+
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?set the public c2gnoEx origin}
+      ADMIN_PATH: ${ADMIN_PATH:-/admin}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?generate the administrator password hash}
+      ARCHIVE_DATA_DIR: /data
+      ARCHIVE_TRUSTED_PROXY: ${ARCHIVE_TRUSTED_PROXY:-}
+      TRUST_INTERNAL_PROXY: "1"
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes:
+      - type: bind
+        source: ${ARCHIVE_DATA_DIR:-./data}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    environment:
+      ARCHIVE_TRUSTED_PROXY: ${ARCHIVE_TRUSTED_PROXY:-::/128}
+      ARCHIVE_NGINX_LISTEN_OPTIONS: ""
+      ARCHIVE_UPSTREAM_SCHEME: http
+      ARCHIVE_SERVER_CONFIG: /etc/nginx/archive-server.d/*.conf
+      NGINX_ENVSUBST_FILTER: '^ARCHIVE_(TRUSTED_PROXY|NGINX_LISTEN_OPTIONS|UPSTREAM_SCHEME|SERVER_CONFIG)$$'
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ARCHIVE_PORT:-8921}:80"
+    restart: unless-stopped

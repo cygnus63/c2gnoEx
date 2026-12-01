@@ -1,0 +1,188 @@
+/* Shared exhibition palette, typography, and theme control. */
+:root,
+:is(.metadata-slide, .choice-sample)[data-theme='warm-gallery'] {
+  --font-display: 'Archivo', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Noto Serif KR', Georgia, 'AppleMyungjo', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --wall-lit: #f2efe9;
+  --wall-base: #e6e3db;
+  --wall-edge: #d8d4ca;
+  --text-primary: #1a1917;
+  --text-secondary: #5c574f;
+  --text-muted: #8b857b;
+  --theme-toggle-border: rgba(26, 25, 23, 0.2);
+  --theme-toggle-border-hover: rgba(26, 25, 23, 0.48);
+  --theme-toggle-bg-hover: rgba(26, 25, 23, 0.05);
+  --theme-toggle-text: rgba(26, 25, 23, 0.78);
+  --theme-toggle-text-hover: #181715;
+}
+
+html[data-theme='dark-gallery'],
+:is(.metadata-slide, .choice-sample)[data-theme='dark-gallery'] {
+  --wall-lit: #191b1f;
+  --wall-base: #0c0d10;
+  --wall-edge: #07080a;
+  --text-primary: #f6f5f1;
+  --text-secondary: #e1e2dd;
+  --text-muted: #c7c9c5;
+  --theme-toggle-border: #797e7a;
+  --theme-toggle-border-hover: #c7c9c5;
+  --theme-toggle-bg-hover: rgba(242, 242, 240, 0.05);
+  --theme-toggle-text: #e1e2dd;
+  --theme-toggle-text-hover: #ffffff;
+}
+
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 80px;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--theme-toggle-border);
+  color: var(--theme-toggle-text);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.btn-theme-toggle:hover {
+  color: var(--theme-toggle-text-hover);
+  border-color: var(--theme-toggle-border-hover);
+  background-color: var(--theme-toggle-bg-hover);
+}
+
+.btn-theme-toggle:focus-visible {
+  outline: 1.5px solid var(--theme-toggle-text-hover);
+  outline-offset: 3px;
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+}
+
+.theme-toggle-icon svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+.theme-toggle-icon .icon-sun {
+  display: none;
+}
+
+html[data-theme='dark-gallery'] .theme-toggle-icon .icon-moon {
+  display: none;
+}
+
+html[data-theme='dark-gallery'] .theme-toggle-icon .icon-sun {
+  display: block;
+}
+
+.archive-brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+/* Exhibition title presets shared with the editor. */
+[data-title-style='coastal'] {
+  --exhibit-title-leading: 0.9;
+  --exhibit-title-tracking: -0.065em;
+  --exhibit-title-ink: #a53121;
+  --exhibit-line-ink: #1f5055;
+  --exhibit-korean-font: var(--font-sans);
+  --exhibit-korean-weight: 700;
+}
+
+[data-title-style='water'] {
+  --exhibit-title-font: var(--font-serif);
+  --exhibit-title-weight: 400;
+  --exhibit-title-slant: italic;
+  --exhibit-title-leading: 0.83;
+  --exhibit-title-tracking: -0.04em;
+  --exhibit-title-case: lowercase;
+  --exhibit-title-ink: #304650;
+  --exhibit-line-indent: 0.55em;
+  --exhibit-korean-weight: 400;
+  --exhibit-korean-tracking: 0.12em;
+}
+
+[data-title-style='light-section'] {
+  --exhibit-title-tracking: -0.045em;
+  --exhibit-title-leading: 0.95;
+  --exhibit-title-ink: #234485;
+  --exhibit-action-ink: #354740;
+  --exhibit-line-size: 0.42em;
+  --exhibit-section-rule: #a34c20;
+  --exhibit-korean-font: var(--font-sans);
+  --exhibit-korean-weight: 600;
+  --exhibit-korean-tracking: 0.08em;
+  --exhibit-detail-font: 'IBM Plex Mono', var(--font-sans);
+}
+
+[data-title-style='light-section'] :is(.meta-title-en, .title-wall-display) {
+  width: fit-content;
+  max-width: 100%;
+}
+
+[data-title-style='light-section'] .exhibition-title-line + .exhibition-title-line {
+  border-block-start: 2px solid var(--exhibit-section-rule);
+  margin-block-start: 0.22em;
+  padding-block-start: 0.42em;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.11em;
+}
+
+[data-title-style='nocturne'] {
+  --exhibit-title-font: var(--font-serif);
+  --exhibit-title-weight: 500;
+  --exhibit-title-leading: 0.96;
+  --exhibit-title-tracking: 0.055em;
+  --exhibit-title-ink: #3b3032;
+  --exhibit-line-size: 0.64em;
+  --exhibit-line-indent: 1.25em;
+  --exhibit-line-ink: #835019;
+  --exhibit-korean-tracking: 0.075em;
+  --exhibit-detail-font: var(--font-serif);
+}
+
+/* Matte gallery vinyl pigments in dark-gallery (mesopic-calmed, zero neon glow;
+   on Station 0 `.vinyl-lit-text` multiplies these by the 2D spotlight field) */
+html[data-theme='dark-gallery'] [data-title-style='coastal']:not(.metadata-slide, .choice-sample),
+:is(.metadata-slide, .choice-sample)[data-theme='dark-gallery'][data-title-style='coastal'] {
+  --exhibit-title-ink: #f2b29e;
+  --exhibit-line-ink: #b1d9d7;
+}
+
+html[data-theme='dark-gallery'] [data-title-style='water']:not(.metadata-slide, .choice-sample),
+:is(.metadata-slide, .choice-sample)[data-theme='dark-gallery'][data-title-style='water'] {
+  --exhibit-title-ink: #d5e1eb;
+}
+
+html[data-theme='dark-gallery'] [data-title-style='light-section']:not(.metadata-slide, .choice-sample),
+:is(.metadata-slide, .choice-sample)[data-theme='dark-gallery'][data-title-style='light-section'] {
+  --exhibit-title-ink: #c2d0fa;
+  --exhibit-action-ink: #d4ded3;
+  --exhibit-section-rule: #edab87;
+}
+
+html[data-theme='dark-gallery'] [data-title-style='nocturne']:not(.metadata-slide, .choice-sample),
+:is(.metadata-slide, .choice-sample)[data-theme='dark-gallery'][data-title-style='nocturne'] {
+  --exhibit-title-ink: var(--text-primary);
+  --exhibit-line-ink: #ebd2aa;
+}
+

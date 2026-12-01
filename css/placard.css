@@ -1,0 +1,161 @@
+/* The gallery placard and the editable card share the same surface. */
+:is(.wall-label, .placard-sharp-layer, .placard-editor-board) {
+  --label-light-tl: #dbd8d1;
+  --label-light-mid: #d5d2cb;
+  --label-light-br: #cecbc4;
+  background: linear-gradient(
+    135deg,
+    var(--label-light-tl) 0%,
+    var(--label-light-mid) 52%,
+    var(--label-light-br) 100%
+  );
+  color: #1a1a1a;
+  font-family: var(--font-sans);
+  text-align: left;
+}
+
+:is(.wall-label, .placard-sharp-layer) {
+  isolation: isolate;
+}
+
+:is(.wall-label, .placard-sharp-layer)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--label-shadow-map, none) 0 0 / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+}
+
+:is(.wall-label, .placard-sharp-layer, .placard-editor-board)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.45),
+    inset 0 -0.5px 0.5px rgb(24 21 17 / 0.12),
+    inset 0 0 0 0.5px rgb(24 21 17 / 0.05);
+}
+
+.wall-label-surface {
+  display: block;
+  padding: 32px 48px 34px;
+  color: #1a1a1a;
+  font-family: var(--font-sans);
+  text-align: left;
+}
+
+html[data-theme='dark-gallery'] :is(.wall-label, .placard-sharp-layer, .placard-editor-board) {
+  --label-light-tl: #282a2f;
+  --label-light-mid: #23252a;
+  --label-light-br: #1e2024;
+  color: #e8e7e2;
+}
+
+html[data-theme='dark-gallery'] :is(.wall-label, .placard-sharp-layer, .placard-editor-board)::after {
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.13),
+    inset 0 -0.5px 0.5px rgb(0 0 0 / 0.45),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.06);
+}
+
+html[data-theme='dark-gallery'] .wall-label-surface {
+  color: #e8e7e2;
+}
+
+html[data-theme='dark-gallery'] .caption-title {
+  color: #ecebe6;
+}
+
+html[data-theme='dark-gallery'] :is(.caption-artist, .caption-meta-row) {
+  color: #c5c6c1;
+}
+
+html[data-theme='dark-gallery'] .caption-meta-sep {
+  background: rgba(226, 226, 222, 0.42);
+}
+
+html[data-theme='dark-gallery'] .caption-divider {
+  background: rgba(226, 226, 222, 0.22);
+}
+
+html[data-theme='dark-gallery'] .caption-description {
+  color: #d2d3ce;
+}
+
+.caption-header-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 4px;
+}
+
+.caption-title {
+  display: block;
+  margin: 0;
+  font-size: 34.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: #1a1a1a;
+}
+
+.caption-artist {
+  display: block;
+  font-size: 16.675px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #2b2b2b;
+}
+
+.caption-meta-row {
+  margin: 18px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  font-size: 14.95px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #2b2b2b;
+}
+
+.caption-meta-sep {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.85em;
+  background: #2b2b2b;
+  margin: 0 11px;
+  flex-shrink: 0;
+}
+
+.caption-divider {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  background: #4a4a4a;
+  border: none;
+  margin: 14px 0 18px;
+}
+
+.caption-description {
+  display: block;
+  margin: 0;
+  font-size: 15.525px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: -0.015em;
+  color: #2b2b2b;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko" data-theme="warm-gallery">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>c2gnoEx Admin · 전시 관리</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    rel="stylesheet"
+    as="style"
+    crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@400;500&display=swap"
+  />
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/placard.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="/js/layout.js"></script>
+  <script defer src="/js/placard.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="admin-shell admin-shell-centered" id="app-shell">
+    <p id="global-status" class="status-msg global-status" role="status" aria-live="polite">로그인 상태를 확인하는 중입니다.</p>
+
+    <section id="login-panel" class="panel auth-panel" hidden>
+      <div class="auth-header-row">
+        <div class="auth-brand">
+          <div class="admin-brand-icon" aria-hidden="true">c</div>
+          <div class="auth-brand-text">
+            <strong>c2gnoEx Admin</strong>
+            <span>전시 관리자 페이지</span>
+          </div>
+        </div>
+        <button id="login-theme-toggle" class="btn-icon btn-theme-toggle" type="button" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+          <span class="theme-toggle-icon" aria-hidden="true">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      <p class="admin-modal-eyebrow">관리자 모드</p>
+      <h1 class="auth-title">로그인</h1>
+      <p class="auth-subtitle">계속하려면 관리자 계정으로 로그인하세요.</p>
+      <form id="login" class="admin-form" method="post">
+        <div class="admin-form-row">
+          <div class="admin-field">
+            <label class="admin-field-label" for="login-username">아이디</label>
+            <input id="login-username" class="admin-field-input" name="username" autocomplete="username" placeholder="admin" required maxlength="254">
+          </div>
+        </div>
+        <div class="admin-form-row">
+          <div class="admin-field">
+            <label class="admin-field-label" for="login-password">비밀번호</label>
+            <input id="login-password" class="admin-field-input" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required maxlength="512">
+          </div>
+        </div>
+        <div class="admin-form-actions">
+          <button class="btn btn-primary btn-login" type="submit">로그인</button>
+        </div>
+      </form>
+      <p id="login-status" class="status-msg auth-status-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <header id="admin-topbar" class="admin-topbar" hidden>
+      <button type="button" id="brand-home" class="admin-brand" title="대시보드로 이동" aria-label="전시 목록 대시보드로 이동">
+        <div class="admin-brand-icon" aria-hidden="true">c</div>
+        <div class="admin-brand-text">
+          <strong>c2gnoEx Admin</strong>
+          <span>전시 관리 대시보드</span>
+        </div>
+      </button>
+      <nav class="admin-topbar-actions" aria-label="관리자 메뉴">
+        <button id="admin-theme-toggle" class="btn-icon btn-theme-toggle" type="button" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+          <span class="theme-toggle-icon" aria-hidden="true">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+        </button>
+        <button type="button" id="refresh-button" class="btn-icon" title="새로고침" aria-label="새로고침">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 4v6h6M23 20v-6h-6" />
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15" />
+          </svg>
+        </button>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn-icon" title="공개 사이트 열기" aria-label="공개 사이트 열기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+        </a>
+        <button type="button" id="archive-open" class="btn-icon" title="백업 및 복원" aria-label="백업 및 복원">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+        <button type="button" id="logout" class="btn-icon" title="로그아웃" aria-label="로그아웃">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <div id="workspace" hidden>
+      <section id="dashboard-panel" class="panel">
+        <div class="admin-tabs" role="tablist" aria-label="대시보드 메뉴">
+          <button type="button" class="admin-tab active" data-dashboard-tab="exhibitions" role="tab" aria-selected="true" aria-controls="tab-exhibitions">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M3 9h18M9 21V9" />
+            </svg>
+            <span>전시 목록</span>
+            <span class="tab-count" id="exhibition-count">0</span>
+          </button>
+          <button type="button" class="admin-tab" data-dashboard-tab="backup" role="tab" aria-selected="false" aria-controls="tab-backup">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>백업 및 복원</span>
+          </button>
+        </div>
+
+        <div class="admin-tab-panel active" id="tab-exhibitions" role="tabpanel">
+          <div class="section-header">
+            <div>
+              <h2>전시 목록</h2>
+              <p>생성된 전시를 관리하고 관람 동선과 전시실 배치를 편집합니다.</p>
+            </div>
+            <button type="button" id="new-exhibition" class="btn btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>새 전시 만들기</span>
+            </button>
+          </div>
+
+          <div class="admin-toolbar">
+            <div class="admin-toolbar-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="filter-search" class="admin-input" placeholder="전시 제목, 작가, Slug 검색..." aria-label="전시 검색" />
+            </div>
+            <div class="admin-toolbar-filters">
+              <select id="filter-status" class="admin-input" aria-label="전시 상태 필터">
+                <option value="ALL">모든 상태</option>
+                <option value="published">공개 중</option>
+                <option value="draft">비공개 (초안)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="exhibition-list" class="exhibition-list"></div>
+        </div>
+
+        <div class="admin-tab-panel" id="tab-backup" role="tabpanel">
+          <div class="section-header">
+            <div>
+              <h2>백업 및 복원</h2>
+              <p>저장된 공개·비공개 전시와 등록된 사진을 압축 파일로 백업하거나 복원합니다.</p>
+            </div>
+            <a id="backup-download" href="/api/admin/backup" download class="btn btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>백업 파일 다운로드</span>
+            </a>
+          </div>
+
+          <div class="backup-warning" role="note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <p id="archive-restore-help"><strong>주의:</strong> 복원을 진행하면 현재의 전시와 사진이 백업 시점의 내용으로 완전히 교체되며, 완료 후 다시 로그인해야 합니다.</p>
+          </div>
+
+          <form id="archive-restore" class="backup-restore-card" method="post">
+            <label id="restore-dropzone" class="dropzone" tabindex="0">
+              <div class="dropzone-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div class="dropzone-text">
+                <strong id="restore-file-name">백업 파일 선택 또는 끌어다 놓기</strong>
+                <span>.tar.gz / .tgz · 최대 1 GiB</span>
+              </div>
+              <input name="snapshot" type="file" accept=".tar.gz,.tgz,application/gzip" aria-describedby="archive-restore-help" required hidden>
+            </label>
+            <div class="backup-restore-actions">
+              <button class="btn btn-danger" type="submit">백업에서 복원</button>
+              <p id="archive-status" class="status-msg" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <div id="editor" hidden></div>
+    </div>
+  </main>
+
+  <dialog id="preview-dialog" class="admin-dialog preview-dialog">
+    <header class="admin-dialog-header">
+      <div class="admin-dialog-title-group">
+        <p class="admin-modal-eyebrow">실시간 미리보기</p>
+        <h2>전시 미리보기</h2>
+      </div>
+      <div class="preview-toolbar">
+        <div class="segmented-group" role="group" aria-label="미리보기 화면 크기">
+          <button type="button" id="preview-desktop" data-icon="desktop" aria-pressed="true">데스크톱</button>
+          <button type="button" id="preview-mobile" data-icon="mobile" aria-pressed="false">모바일</button>
+        </div>
+        <a id="preview-link" class="btn btn-ghost btn-sm" target="_blank" rel="noopener" hidden>저장본 새 탭 ↗</a>
+        <button type="button" id="preview-close" class="admin-modal-close" aria-label="닫기">
+          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M1 1L17 17M17 1L1 17" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="preview-scroll"><iframe id="preview-frame" title="전시 관람 화면"></iframe></div>
+  </dialog>
+</body>
+</html>

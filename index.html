@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="warm-gallery">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>c2gnoEx — 온라인 사진전</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    rel="stylesheet"
+    as="style"
+    crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@400;500&display=swap"
+  />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/placard.css" />
+  <link rel="stylesheet" href="css/styles.css?v=poster-2x3" />
+</head>
+<body class="view-archive">
+  <!-- =========================================================
+       STAGE 1: HORIZONTAL ARCHIVE POSTER CAROUSEL
+       ========================================================= -->
+  <main id="archive-stage" class="stage is-active" aria-label="c2gnoEx 전시 목록">
+    <div class="wall-grain-overlay" aria-hidden="true"></div>
+    <header class="archive-topbar">
+      <span class="archive-brand">c2gnoEx</span>
+      <button
+        id="btn-toggle-theme"
+        type="button"
+        class="btn-theme-toggle"
+        aria-pressed="false"
+        aria-label="다크 모드로 전환"
+      >
+        <span class="theme-toggle-icon" aria-hidden="true">
+          <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7Z" />
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" />
+          </svg>
+        </span>
+        <span id="theme-toggle-label" class="theme-toggle-label">Dark</span>
+      </button>
+    </header>
+
+    <section class="archive-main">
+      <div class="archive-poster-display">
+        <div
+          id="poster-stack-arena"
+          class="poster-stack-arena"
+          role="region"
+          aria-label="전시 포스터 목록"
+          aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
+          tabindex="0"
+        ></div>
+        <div id="archive-load" class="archive-load" hidden>
+          <p id="archive-load-message" role="status"></p>
+          <button id="archive-retry" type="button" class="btn-enter-minimal" hidden>다시 불러오기</button>
+        </div>
+      </div>
+
+      <aside id="poster-meta-panel" class="poster-meta-panel" data-title-style="" hidden>
+        <div class="poster-meta-copy" role="group" aria-label="전시 정보" aria-live="polite" tabindex="0">
+          <h1 id="meta-title-en" class="meta-title-en" lang="en"></h1>
+          <p id="meta-title-kr" class="meta-title-kr"></p>
+          <p id="meta-byline" class="meta-byline"></p>
+        </div>
+
+        <div class="poster-actions">
+          <button id="btn-enter-exhibition" type="button" class="btn-enter-minimal">
+            <span>입장하기</span>
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <div class="poster-arrows">
+            <button id="btn-poster-prev" type="button" class="btn-bare-arrow" aria-label="이전 전시">←</button>
+            <span id="archive-counter" class="archive-counter"></span>
+            <button id="btn-poster-next" type="button" class="btn-bare-arrow" aria-label="다음 전시">→</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       STAGE 2: HORIZONTAL WALL-SLIDE EXHIBITION HALL
+       ========================================================= -->
+  <section id="gallery-stage" class="stage" aria-label="전시 관람 공간" aria-hidden="true" inert>
+    <header id="gallery-hud" class="gallery-hud-top">
+      <nav class="gallery-nav" aria-label="전시 상단 내비게이션">
+        <button id="btn-back-archive" type="button" class="hud-text-link" aria-keyshortcuts="Escape">← c2gnoEx</button>
+      </nav>
+    </header>
+
+    <div id="gallery-viewport" class="gallery-viewport" role="region" aria-label="전시 벽면" aria-keyshortcuts="ArrowLeft ArrowRight Enter" tabindex="0">
+      <div class="wall-grain-overlay" aria-hidden="true"></div>
+      <div id="gallery-camera" class="gallery-camera">
+        <div id="gallery-wall-track" class="gallery-wall-track"></div>
+
+        <div class="gallery-floor-band" aria-hidden="true">
+          <div class="plinth-ledge"></div>
+          <div class="plinth-riser"></div>
+          <div class="floor-surface"></div>
+        </div>
+      </div>
+
+      <div id="placard-sharp-layer" class="placard-sharp-layer" role="region" aria-label="작품 설명" tabindex="0" hidden></div>
+
+      <button id="btn-wall-prev" type="button" class="wall-edge-arrow wall-edge-prev" aria-label="이전 벽면">‹</button>
+      <button id="btn-wall-next" type="button" class="wall-edge-arrow wall-edge-next" aria-label="다음 벽면">›</button>
+    </div>
+
+    <footer class="gallery-hud-bottom">
+      <nav id="gallery-scrubber" class="gallery-scrubber" aria-label="전시 동선"></nav>
+    </footer>
+    <p id="gallery-wall-status" class="visually-hidden" role="status"></p>
+    <button id="btn-close-placard" type="button" class="placard-zoom-close-btn" aria-label="설명 닫기" aria-keyshortcuts="Escape" hidden>× ESC</button>
+  </section>
+
+  <!-- =========================================================
+       OVERLAY 5: CLEAN PHOTO CLOSE-UP LIGHTBOX
+       ========================================================= -->
+  <div
+    id="photo-lightbox"
+    class="photo-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="사진 확대 감상"
+    aria-hidden="true"
+    inert
+  >
+    <div id="lightbox-backdrop" class="lightbox-backdrop"></div>
+    <div class="lightbox-stage">
+      <button id="btn-lightbox-close" type="button" class="lightbox-close-btn" aria-label="닫기" aria-keyshortcuts="Escape">× ESC</button>
+
+      <div class="lightbox-canvas-wrap">
+        <button id="btn-lightbox-prev" type="button" class="lightbox-nav-btn" aria-label="이전 사진" aria-keyshortcuts="ArrowLeft">‹</button>
+        <figure class="lightbox-figure">
+          <div class="lightbox-canvas-print">
+            <img id="lightbox-img" src="" alt="" />
+          </div>
+          <figcaption class="lightbox-caption" aria-live="polite" aria-atomic="true">
+            <span id="lightbox-index" class="lightbox-index"></span>
+            <span id="lightbox-title" class="lightbox-title"></span>
+            <span id="lightbox-note" class="lightbox-note"></span>
+          </figcaption>
+        </figure>
+        <button id="btn-lightbox-next" type="button" class="lightbox-nav-btn" aria-label="다음 사진" aria-keyshortcuts="ArrowRight">›</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/art-fallback.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/placard.js"></script>
+  <script src="js/exhibition-store.js"></script>
+  <script src="js/poster-stack.js"></script>
+  <script src="js/entrance.js"></script>
+  <script src="js/placard-zoom.js"></script>
+  <script src="js/gallery-lighting.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

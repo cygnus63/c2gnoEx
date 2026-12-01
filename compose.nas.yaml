@@ -1,0 +1,66 @@
+services:
+  backend:
+    environment:
+      ARCHIVE_INTERNAL_TLS: "1"
+    command:
+      - python
+      - -m
+      - uvicorn
+      - backend.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --no-proxy-headers
+      - --no-server-header
+      - --ssl-certfile
+      - /run/archive-tls/backend.crt
+      - --ssl-keyfile
+      - /run/archive-tls/backend.key
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from ssl import create_default_context;
+          from urllib.request import urlopen;
+          urlopen('https://backend:8000/health', context=create_default_context(cafile='/run/archive-tls/ca.crt'), timeout=3).close()
+    volumes:
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/ca.crt
+        target: /run/archive-tls/ca.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/backend.crt
+        target: /run/archive-tls/backend.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/backend.key
+        target: /run/archive-tls/backend.key
+        read_only: true
+        bind: { create_host_path: false }
+
+  nginx:
+    environment:
+      ARCHIVE_NGINX_LISTEN_OPTIONS: ssl
+      ARCHIVE_UPSTREAM_SCHEME: https
+      ARCHIVE_SERVER_CONFIG: /etc/nginx/archive-tls.conf
+    volumes:
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/ca.crt
+        target: /run/archive-tls/ca.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/nginx.crt
+        target: /run/archive-tls/nginx.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${ARCHIVE_TLS_DIR:?set the directory containing the NAS deployment certificates}/nginx.key
+        target: /run/archive-tls/nginx.key
+        read_only: true
+        bind: { create_host_path: false }
