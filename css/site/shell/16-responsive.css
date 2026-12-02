@@ -25,7 +25,20 @@
   }
 
   .poster-meta-panel {
+    align-content: start;
     text-align: center;
+  }
+
+  .poster-meta-copy {
+    /* Reserve a three-line title (same size as .meta-title-en) so a font's wrap
+       can't move the posters, subtitle, or actions; long titles grow upward. */
+    min-block-size: calc(3 * clamp(30px, 16cqi, 64px) + 4.5rem);
+    align-content: safe end;
+  }
+
+  .meta-title-kr {
+    /* Each exhibition's Korean font has its own default leading. */
+    line-height: 1.5;
   }
 
   [data-title-style='light-section'] .meta-title-en {
@@ -228,6 +241,7 @@
   }
 
   .poster-meta-panel {
+    align-content: normal;
     text-align: left;
   }
 
