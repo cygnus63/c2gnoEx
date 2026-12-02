@@ -83,11 +83,15 @@ class Settings:
             raise ValueError("The local development password cannot be used on HTTPS deployments.")
         if not re.fullmatch(r"/admin(?:-[a-z0-9]{16,64})?", self.admin_path):
             raise ValueError("ADMIN_PATH must be /admin or /admin- followed by 16–64 lowercase letters or digits.")
+        if self.trust_internal_proxy and self.trusted_nas_proxy:
+            proxy = ip_network(self.trusted_nas_proxy)
+            if proxy.num_addresses != 1:
+                raise ValueError("ARCHIVE_TRUSTED_PROXY must specify a single proxy address.")
+            if any(proxy.network_address in network for network in self.admin_networks):
+                raise ValueError("ADMIN_ALLOWED_IPS must exclude ARCHIVE_TRUSTED_PROXY.")
         if self.secure and self.trust_internal_proxy:
             if (self.admin_path == "/admin" or not self.admin_networks
                     or any(network.prefixlen == 0 for network in self.admin_networks) or not self.trusted_nas_proxy):
                 raise ValueError("HTTPS deployment needs a custom ADMIN_PATH, restricted ADMIN_ALLOWED_IPS and ARCHIVE_TRUSTED_PROXY.")
-            if ip_network(self.trusted_nas_proxy).num_addresses != 1:
-                raise ValueError("ARCHIVE_TRUSTED_PROXY must specify a single proxy address.")
             if not self.internal_tls:
                 raise ValueError("Use compose.nas.yaml for HTTPS deployments.")

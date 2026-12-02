@@ -1,3 +1,5 @@
+import logging
+from threading import BoundedSemaphore
 from uuid import UUID
 
 from fastapi import FastAPI, Depends, HTTPException, Request, Response
@@ -5,10 +7,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from ..context import AppContext
-from ..image_worker import poster_thumbnail
 from ..live_archive import active_media
-from ..storage import media_variant_path
+from ..storage import ensure_poster, media_variant_path
 from ..store import Media, PublicMedia
+
+LOG = logging.getLogger("backend.main")
+POSTER_WAIT_SECONDS = 10
 
 
 def _etag_matches(etag: str | None, if_none_match: str) -> bool:
@@ -23,6 +27,19 @@ def register_media_routes(app: FastAPI, ctx: AppContext) -> None:
     data = ctx.data
     database = ctx.database
     authenticated = ctx.authenticated
+    poster_slots = BoundedSemaphore(2)
+
+    def generate_poster(media_root, key):
+        # Photos from before posters were stored get theirs on first request, once per photo.
+        if not poster_slots.acquire(timeout=POSTER_WAIT_SECONDS):
+            raise HTTPException(503, headers={"Retry-After": "2"})
+        try:
+            ensure_poster(media_root, key)
+        except Exception as exc:
+            LOG.warning("Could not generate poster for %s", key, exc_info=True)
+            raise HTTPException(404) from exc
+        finally:
+            poster_slots.release()
 
     @app.get("/media/originals/{path:path}")
     def blocked_original_media(path: str):
@@ -36,7 +53,10 @@ def register_media_routes(app: FastAPI, ctx: AppContext) -> None:
         is_public = bool(db.scalar(select(PublicMedia.media_id).where(PublicMedia.media_id == key).limit(1)))
         if not is_public and not authenticated(request, db):
             raise HTTPException(404)
-        path = media_variant_path(active_media(data, db), key, "thumb" if variant == "poster" else variant)
+        media_root = active_media(data, db)
+        path = media_variant_path(media_root, key, variant)
+        if variant == "poster" and not path.is_file() and not path.is_symlink():
+            generate_poster(media_root, key)
         if path.is_symlink() or not path.is_file():
             raise HTTPException(404)
         try:
@@ -44,16 +64,6 @@ def register_media_routes(app: FastAPI, ctx: AppContext) -> None:
         except FileNotFoundError as exc:
             raise HTTPException(404) from exc
         cache_control = "private, no-cache" if is_public else "no-store"
-        if variant == "poster":
-            etag = f'"poster-v1-{stat_result.st_mtime_ns}-{stat_result.st_size}"'
-            headers = {"Cache-Control": cache_control, "ETag": etag}
-            if is_public and _etag_matches(etag, request.headers.get("if-none-match", "")):
-                return Response(status_code=304, headers=headers)
-            try:
-                poster = poster_thumbnail(path)
-            except FileNotFoundError as exc:
-                raise HTTPException(404) from exc
-            return Response(poster, media_type="image/webp", headers=headers)
         response = FileResponse(
             path,
             media_type="image/webp",

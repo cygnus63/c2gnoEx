@@ -1,4 +1,8 @@
-"""Portable c2gnoEx backups. Uses only Python's standard library."""
+"""Portable c2gnoEx database and media backups.
+
+`backup` needs only the standard library. `restore` validates the archive with the backend's
+Pillow, SQLAlchemy and pydantic models, so run it in the backend environment or container.
+"""
 import argparse
 import gzip
 import re
@@ -6,6 +10,7 @@ import shutil
 import sqlite3
 import tarfile
 import tempfile
+import zlib
 from contextlib import closing
 from pathlib import Path, PurePosixPath
 from uuid import UUID
@@ -32,10 +37,14 @@ def _is_valid_media_archive_path(name: PurePosixPath) -> bool:
     return False
 
 
-def open_snapshot(database: Path):
-    db = sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
+def open_database(database, **options):
+    db = sqlite3.connect(database, **options)
     db.execute("PRAGMA trusted_schema=OFF")
     return closing(db)
+
+
+def open_snapshot(database: Path):
+    return open_database(database.resolve().as_uri() + "?mode=ro", uri=True)
 
 
 def media_directory(data: Path, name: str | None) -> Path:
@@ -50,8 +59,17 @@ def _valid_file(path: Path) -> bool:
     return path.is_file() and not path.is_symlink() and path.stat().st_size > 0
 
 
+def validate_schema_objects(db):
+    for kind, sql in db.execute("SELECT type, sql FROM sqlite_master"):
+        if kind == "index":
+            continue
+        if kind != "table" or not sql or not sql.upper().startswith("CREATE TABLE "):
+            raise ValueError("Unexpected archive schema object.")
+
+
 def checked_media(directory: Path, media: Path | None = None):
     with open_snapshot(directory / DATABASE) as db:
+        validate_schema_objects(db)
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("The archive database failed its integrity check.")
         if db.execute("PRAGMA foreign_key_check").fetchone():
@@ -88,9 +106,10 @@ def backup(source: Path, output: Path, *, max_expanded: int | None = None, max_f
         raise FileExistsError(output)
     with tempfile.TemporaryDirectory(dir=output.parent) as work:
         work = Path(work)
-        with (closing(sqlite3.connect((source / DATABASE).resolve().as_uri() + "?mode=ro", uri=True)) as src,
-              closing(sqlite3.connect(work / DATABASE)) as dst):
+        with (open_snapshot(source / DATABASE) as src,
+              open_database(work / DATABASE) as dst):
             src.backup(dst)
+            validate_schema_objects(dst)
             entry = dst.execute("SELECT value FROM settings WHERE key = ?", (MEDIA_DIRECTORY,)).fetchone()
             media = media_directory(source, entry[0] if entry else None)
             dst.execute("DELETE FROM sessions")
@@ -172,22 +191,48 @@ def restore(source: Path, destination: Path):
         raise FileExistsError(destination)
     with tempfile.TemporaryDirectory(dir=destination.parent) as work:
         staging = Path(work) / "restored"
-        extract_backup(source, staging)
-        with closing(sqlite3.connect(staging / DATABASE)) as db:
-            db.execute("DELETE FROM sessions")
-            db.execute("DELETE FROM settings WHERE key = ?", (MEDIA_DIRECTORY,))
-            db.commit()
-        staging.rename(destination)
+        from .live_archive import validate_restore
+        from .store import Base, SAMPLES_SETTING, Setting, make_session_factory
+
+        # Server-side restores have no upload limit, matching CLI backups.
+        photos, exhibitions, public_media = validate_restore(source, staging, max_expanded=None)
+        clean = Path(work) / "clean"
+        clean.mkdir()
+        engine, sessions = make_session_factory(clean)
+        try:
+            Base.metadata.create_all(engine)
+            with sessions.begin() as db:
+                db.add_all([*photos, *exhibitions])
+                db.flush()
+                db.add_all(public_media)
+                db.add(Setting(key=SAMPLES_SETTING, value="1"))
+        finally:
+            engine.dispose()
+        (staging / "media").rename(clean / "media")
+        clean.rename(destination)
 
 
 if __name__ == "__main__":
+    if not __package__:
+        # Support the standalone script invocation as well as python -m backend.backup.
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        __package__ = "backend"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("backup", "restore"))
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
+    errors = (EOFError, OSError, ValueError, TypeError, sqlite3.Error, tarfile.TarError, zlib.error)
+    try:
+        from PIL import Image
+        errors += (Image.DecompressionBombError,)
+    except ImportError:
+        pass
     try:
         (backup if args.action == "backup" else restore)(args.source, args.destination)
-    except (EOFError, OSError, ValueError, sqlite3.Error, tarfile.TarError) as exc:
+    except ImportError as exc:
+        parser.exit(1, f"restore needs the backend dependencies; run it in the backend container ({exc}).\n")
+    except errors as exc:
         parser.exit(1, f"{exc}\n")
     print(args.destination)
