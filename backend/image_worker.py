@@ -79,6 +79,8 @@ def convert(source: Path, destination: Path, key: str) -> dict:
     thumb.info.clear()
     thumb.save(destination / f"{key}_thumb.webp", "WEBP", quality=82, method=6)
 
+    (destination / f"{key}_poster.webp").write_bytes(poster_thumbnail(destination / f"{key}_thumb.webp"))
+
     metadata = {"width": width, "height": height, "format": detected_format}
     (destination / f"{key}.json").write_text(json.dumps(metadata), encoding="utf-8")
     return metadata

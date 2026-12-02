@@ -178,6 +178,7 @@ def make_session_factory(data: Path):
 
     @event.listens_for(engine, "connect")
     def configure(connection, _):
+        connection.execute("PRAGMA trusted_schema=OFF")
         connection.execute("PRAGMA foreign_keys=ON")
 
     return engine, sessionmaker(engine, expire_on_commit=False)

@@ -72,6 +72,7 @@ def create_app(settings=None):
         Base.metadata.create_all(engine)
         with sessions.begin() as db:
             seed(db, media_folder)
+            # Posters for existing photos are generated on first request (routes/media.py).
             migrate_media_layout(db, active_media(data, db))
             db.execute(
                 update(MediaJob)

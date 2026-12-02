@@ -5,16 +5,19 @@ import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
+from unittest import mock
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from backend.auth import hash_password
-from backend.backup import backup, restore
+from backend.backup import backup, open_snapshot, restore
 from backend.main import MAX_ACCOUNT_FAILURES, Settings, create_app
+from backend.store import make_session_factory
 
 ORIGIN = "https://archive.test"
 PASSWORD = "test-only-admin-password"
@@ -42,6 +45,52 @@ class ArchiveTest(unittest.TestCase):
         response.raise_for_status()
         cls.cookie = response.headers.get_list("set-cookie")[0]
         cls.write = {**WRITE, "X-CSRF-Token": response.json()["csrfToken"]}
+
+    def test_admin_allowlist_excludes_proxy_address(self):
+        settings = replace(self.settings, trust_internal_proxy=True, internal_tls=True,
+                           admin_path="/admin-1234567890abcdef", trusted_nas_proxy="192.0.2.1")
+        for allowed in ("192.0.2.1", "192.0.2.0/24"):
+            with self.subTest(allowed=allowed), self.assertRaisesRegex(ValueError, "must exclude"):
+                replace(settings, admin_allowed_ips=allowed).validate()
+
+    def test_sqlite_connections_disable_trusted_schema(self):
+        engine, _ = make_session_factory(self.settings.data)
+        try:
+            with engine.connect() as db:
+                self.assertEqual(db.exec_driver_sql("PRAGMA trusted_schema").scalar_one(), 0)
+            with open_snapshot(self.settings.data / "archive.sqlite3") as snapshot:
+                self.assertEqual(snapshot.execute("PRAGMA trusted_schema").fetchone(), (0,))
+        finally:
+            engine.dispose()
+
+    def test_missing_poster_is_generated_on_request(self):
+        poster_url = self.visitor.get("/api/exhibitions").json()[0]["poster"]["image"]
+        key = poster_url.split("/")[2]
+        self.assertEqual(self.visitor.get(poster_url).status_code, 200)
+        [poster] = self.settings.data.glob(f"*/derived/posters/{key}_poster.webp")
+        [thumb] = self.settings.data.glob(f"*/derived/thumbs/{key}_thumb.webp")
+        original_thumb = thumb.read_bytes()
+        try:
+            poster.unlink()
+            thumb.write_bytes(b"not an image")
+            self.assertEqual(self.visitor.get(poster_url).status_code, 404)
+            self.assertFalse(poster.exists())
+            thumb.write_bytes(original_thumb)
+            response = self.visitor.get(poster_url)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(poster.is_file())
+            with Image.open(BytesIO(response.content)) as image:
+                self.assertEqual(image.size, (426, 639))
+        finally:
+            thumb.write_bytes(original_thumb)
+
+    def test_cli_restore_has_no_upload_size_limit(self):
+        import backend.live_archive as live_archive
+        snapshot = self.root / "cli-limit.tar.gz"
+        backup(self.settings.data, snapshot)
+        with mock.patch.object(live_archive, "extract_backup", wraps=live_archive.extract_backup) as extract:
+            restore(snapshot, self.root / "cli-limit")
+        self.assertIsNone(extract.call_args.kwargs["max_expanded"])
 
     def sample(self):
         response = self.admin.get("/api/admin/exhibitions/exh-sunlit-shore").json()

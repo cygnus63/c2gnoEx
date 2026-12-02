@@ -12,6 +12,7 @@ from sqlalchemy import delete
 
 from .backup import DATABASE, MEDIA_DIRECTORY, extract_backup, media_directory, open_snapshot
 from .schema import Exhibition, publication_errors, structural_errors
+from .storage import ensure_poster, media_variant_path
 from .store import AdminSession, ExhibitionRow, Media, PublicMedia, Setting, media_ids
 
 MAX_ARCHIVE = 1024 ** 3
@@ -41,8 +42,8 @@ def active_media(data, db):
     return media_directory(data, entry.value if entry else None)
 
 
-def validate_restore(source, destination):
-    files = extract_backup(source, destination, max_expanded=MAX_EXPANDED)
+def validate_restore(source, destination, *, max_expanded: int | None = MAX_EXPANDED):
+    files = extract_backup(source, destination, max_expanded=max_expanded)
     for file in files:
         if file.parent.name == "originals":
             with Image.open(file, formats=("JPEG", "PNG")) as image:
@@ -56,11 +57,14 @@ def validate_restore(source, destination):
                     raise ValueError("Invalid archive photo.")
                 image.load()
         sync_path(file)
-    for relative in ("media", "media/originals", "media/derived", "media/derived/webp", "media/derived/thumbs"):
+    keys = {file.name[:36] for file in files}
+    for key in keys:
+        ensure_poster(destination / "media", key)
+        sync_path(media_variant_path(destination / "media", key, "poster"))
+    for relative in ("media", "media/originals", "media/derived", "media/derived/webp", "media/derived/thumbs", "media/derived/posters"):
         subdir = destination / relative
         if subdir.is_dir():
             sync_path(subdir)
-    keys = {file.name[:36] for file in files}
     exhibitions = []
     public_media = []
     with open_snapshot(destination / DATABASE) as snapshot:
