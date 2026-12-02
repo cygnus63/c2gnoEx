@@ -2,7 +2,8 @@
   'use strict';
 
   const PLACARD = '@placard';
-  const mobileQuery = '(max-width: 599px)';
+  // Landscape phones use the 16:9 desktop arrangement; only portrait phones use the 4:5 wall.
+  const mobileQuery = '(max-width: 599px) and (orientation: portrait)';
   const GAP = .023;
   const PORTRAIT_RATIO = 2 / 3;
   const DESKTOP_WALL_RATIO = 16 / 9;
@@ -10,6 +11,11 @@
   const rect = (x, y, w, h) => ({ x, y, w, h });
   const DESKTOP_PLACARD = rect(.81, .72, .16, .18);
   const MOBILE_PLACARD = rect(.23, .79, .54, .16);
+  const WALL_RATIO = { mobile: MOBILE_WALL_RATIO, desktop: DESKTOP_WALL_RATIO };
+  // Below this rendered size (px) the wall placard leaves its coordinates and sits beside the works.
+  const COMPACT_PLACARD_MIN = { w: 96, h: 40 };
+  // Large screens keep the curator's placement even when the placard is drawn small.
+  const compactQuery = '(max-width: 1032px), (max-height: 600px)';
 
   function fitPrint(box, ratio) {
     const w = Math.min(box.w, box.h * ratio);
@@ -177,6 +183,23 @@
     return invalid;
   }
 
+  function artBounds(boxes) {
+    const art = Object.entries(boxes).filter(([id]) => id !== PLACARD).map(([, box]) => box);
+    if (!art.length) return null;
+    const x = Math.min(...art.map((box) => box.x));
+    const y = Math.min(...art.map((box) => box.y));
+    return rect(x, y, Math.max(...art.map((box) => box.x + box.w)) - x, Math.max(...art.map((box) => box.y + box.h)) - y);
+  }
+
+  function normalizeBoxes(boxes, bounds) {
+    return Object.fromEntries(Object.entries(boxes).filter(([id]) => id !== PLACARD).map(([id, box]) =>
+      [id, rect((box.x - bounds.x) / bounds.w, (box.y - bounds.y) / bounds.h, box.w / bounds.w, box.h / bounds.h)]));
+  }
+
+  function placardTooSmall(box, wallWidth, wallRatio) {
+    return box.w * wallWidth < COMPACT_PLACARD_MIN.w || box.h * wallWidth / wallRatio < COMPACT_PLACARD_MIN.h;
+  }
+
   function position(node, box) {
     for (const field of ['x', 'y', 'w', 'h']) {
       node.style.setProperty('--box-' + field, `${box[field] * 100}%`);
@@ -184,6 +207,7 @@
   }
 
   global.GalleryLayout = {
-    PLACARD, presets, mobileQuery, isPositioned, mobileBoxes, desktopBoxes, templatePreview, availableBox, issues, position
+    PLACARD, presets, mobileQuery, compactQuery, WALL_RATIO, isPositioned, mobileBoxes, desktopBoxes,
+    templatePreview, availableBox, issues, artBounds, normalizeBoxes, placardTooSmall, position
   };
 })(window);

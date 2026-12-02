@@ -44,9 +44,55 @@
   }
 }
 
-@media (max-width: 599px) {
+@media (max-width: 599px) and (orientation: portrait) {
   .exhibit-station .station-artwork-stage.layout-positioned {
     width: min(94cqw, 93cqh * 4 / 5);
     aspect-ratio: 4 / 5;
+  }
+}
+
+/* Compact wall: the placard would render too small at its coordinates (gallery.js
+   _fitPositionedWall), so the works keep their arrangement and the placard sits
+   beside them (landscape) or below them (portrait) at the standard wall-label size. */
+.exhibit-station .station-artwork-stage.layout-positioned.is-compact-placard {
+  --compact-label-w: clamp(148px, 11vw, 160px);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px 18px;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.station-artwork-stage.layout-positioned.is-compact-placard .artwork-collection {
+  display: block;
+  position: relative;
+  flex: 0 0 auto;
+  width: min(100cqw - var(--compact-label-w) - 18px, 93cqh * var(--art-ratio));
+  aspect-ratio: var(--art-ratio);
+}
+
+.station-artwork-stage.layout-positioned.is-compact-placard .wall-label {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  width: var(--compact-label-w);
+  height: auto;
+  aspect-ratio: 680 / 300;
+}
+
+@media (orientation: portrait) {
+  .exhibit-station .station-artwork-stage.layout-positioned.is-compact-placard {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .station-artwork-stage.layout-positioned.is-compact-placard .artwork-collection {
+    width: min(94cqw, (100cqh - var(--wall-label-height, 68px) - 14px) * var(--art-ratio));
   }
 }

@@ -49,7 +49,7 @@
   background-image: var(--canvas-weave-pattern);
   background-size: 5px 5px;
   mix-blend-mode: soft-light;
-  opacity: 0.56;
+  opacity: 0.22;
 }
 
 /* Gallery-wrap stretched edge roll-off & matte overhead light catch */
@@ -84,7 +84,7 @@
 .layout-grid-3x3 .artwork-panel::before,
 .layout-grid-2x4 .artwork-panel::before {
   background-size: 4px 4px;
-  opacity: 0.48;
+  opacity: 0.18;
 }
 
 html[data-theme='dark-gallery'] .artwork-panel {
