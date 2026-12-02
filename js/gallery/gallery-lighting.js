@@ -225,6 +225,7 @@
       ambientKelvin: 4550, // 4000 K room bounce + subtle Purkinje cool shift in shadow
       spotLux: 285,
       textWallLuxScale: 0.36, // keep wall hotspots below the lettering in the dark room
+      archiveSideLuxScale: 0.4, // dimmer side spots on the archive poster stack so the center poster leads
       textBeamScale: 1.24, // soft diffuser optic framing the core typography
       vinylFill: 0.86, // keep readable type in the shadows while retaining the light falloff
       spotKelvin: 4000, // 4000 K neutral-white museum LED track spotlight
@@ -1049,7 +1050,7 @@
             x: sx,
             aimX: sx,
             y: ty,
-            lux: P.spotLux * 0.52,
+            lux: P.spotLux * (P.archiveSideLuxScale ?? 0.52),
             snootScale: 0.65,
             box: { l: sx - cardW / 2, r: sx + cardW / 2, t: cardY, b: cardY + cardH }
           });
