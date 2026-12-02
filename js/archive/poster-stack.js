@@ -295,7 +295,7 @@
 
       this.rebaseTimer = global.setTimeout(() => {
         this._normalizeTrackIndexIfNeeded();
-      }, 689);
+      }, 820);
     }
 
     setActiveIndex(nextIdx) {
