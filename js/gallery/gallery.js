@@ -58,7 +58,14 @@
           this._syncPlacardSurface(target);
         });
       });
+      this.wallSizeObserver = global.ResizeObserver && new ResizeObserver((entries) => {
+        entries.forEach(({ target }) => {
+          const wall = target.querySelector(':scope > .layout-positioned');
+          if (wall) this._fitPositionedWall(wall);
+        });
+      });
       this.layoutViewport = global.matchMedia(global.GalleryLayout.mobileQuery);
+      this.compactViewport = global.matchMedia(global.GalleryLayout.compactQuery);
       this.layoutViewport.addEventListener('change', () => {
         this.virtualStations.forEach(({ station }, index) => {
           const wall = this.stationEls[index].querySelector(':scope > .layout-positioned');
@@ -82,6 +89,7 @@
 
       this.virtualStations = this._buildVirtualStations(exhibition);
       this.placardSizeObserver?.disconnect();
+      this.wallSizeObserver?.disconnect();
       this._renderTrack();
       this._syncAllPlacards();
       global.ViewUtils.whenFontsPending(() => {
@@ -168,6 +176,7 @@
 
         this.track.appendChild(section);
         this.stationEls.push(section);
+        if (section.querySelector(':scope > .layout-positioned')) this.wallSizeObserver?.observe(section);
       });
     }
 
@@ -333,7 +342,8 @@
       const BASE_MAX_H = 480;
       const CUSTOM_MAX_W = 920;
 
-      if (labelEl.closest('.layout-positioned')) {
+      if (labelEl.closest('.layout-positioned:not(.is-compact-placard)')) {
+        labelEl.style.height = '';
         const labelW = labelEl.clientWidth;
         const labelH = labelEl.clientHeight;
         if (!labelW || !labelH) return;
@@ -378,11 +388,47 @@
       const boxes = station.layout === 'custom'
         ? (mobile ? station.mobile || layout.mobileBoxes(station) : station.desktop)
         : (mobile ? layout.mobileBoxes(station) : layout.desktopBoxes(station));
+      root._layoutBoxes = boxes;
       root.querySelectorAll('[data-layout-key]').forEach((node) => {
         const box = boxes[node.dataset.layoutKey];
         node.hidden = !box;
         if (box) layout.position(node, box);
       });
+      root.classList.remove('is-compact-placard');
+      this._fitPositionedWall(root);
+    }
+
+    // Move a placard that would render too small out of its coordinates and beside the works.
+    _fitPositionedWall(stage) {
+      const layout = global.GalleryLayout;
+      const boxes = stage._layoutBoxes;
+      const stationEl = stage.parentElement;
+      if (!boxes || !stationEl) return;
+      const style = global.getComputedStyle(stationEl);
+      const contentW = stationEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const contentH = stationEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      if (contentW <= 0 || contentH <= 0) return;
+
+      const ratio = layout.WALL_RATIO[this.layoutViewport.matches ? 'mobile' : 'desktop'];
+      const placard = boxes[layout.PLACARD];
+      const bounds = layout.artBounds(boxes);
+      const compact = Boolean(this.compactViewport.matches && placard && bounds &&
+        layout.placardTooSmall(placard, Math.min(contentW * .94, contentH * .93 * ratio), ratio));
+      const wasCompact = stage.classList.contains('is-compact-placard');
+      if (compact === wasCompact) return;
+
+      stage.classList.toggle('is-compact-placard', compact);
+      const placed = compact ? layout.normalizeBoxes(boxes, bounds) : boxes;
+      stage.querySelectorAll('.artwork-panel[data-layout-key]').forEach((node) => {
+        const box = placed[node.dataset.layoutKey];
+        if (box) layout.position(node, box);
+      });
+      if (compact) stage.style.setProperty('--art-ratio', String(bounds.w * ratio / bounds.h));
+      else stage.style.removeProperty('--art-ratio');
+
+      const labelEl = stage.querySelector(':scope > .wall-label');
+      // The lighting layer's ResizeObserver on the stage and its parts re-renders the station.
+      if (labelEl) this._syncPlacardSurface(labelEl);
     }
 
     _createCreditsWall(exh) {
