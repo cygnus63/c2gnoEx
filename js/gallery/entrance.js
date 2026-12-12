@@ -4,6 +4,14 @@
   const PUSH_MS = 760;
   const CROSSFADE_MS = 280;
   const ENTRANCE_MS = 1400;
+  // Leaving runs the entrance backwards, a little quicker: the wall recedes,
+  // dissolves into the poster, and the poster settles back into the archive.
+  const EXIT_SPEED = 0.82;
+  // Exit curves are given in exit time. Played in reverse, a curve needs its control points mirrored.
+  const reversedCurve = (curve) => {
+    const [x1, y1, x2, y2] = curve.match(/[\d.]+/g).map((n) => +(1 - n).toFixed(3));
+    return `cubic-bezier(${x2}, ${y2}, ${x1}, ${y1})`;
+  };
 
   class EntranceController {
     constructor() {
@@ -11,13 +19,17 @@
       this.gallery = document.getElementById('gallery-stage');
       this.animations = [];
       this.isRunning = false;
+      this.reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
+      this.reducedMotion.addEventListener('change', () => {
+        if (this.reducedMotion.matches) this.skip();
+      });
     }
 
-    start({ fromView, toView = 'gallery', onComplete }) {
+    start({ fromView, toView = 'gallery', usePoster, onComplete }) {
       this.cancel();
       this.isRunning = true;
       this.onComplete = onComplete;
-      if (global.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.gallery.animate) {
+      if (this.reducedMotion.matches || !this.gallery.animate) {
         this.skip();
         return;
       }
@@ -31,22 +43,17 @@
         this.archive.setAttribute('aria-hidden', 'true');
       }
 
-      if (exit) {
-        this._play(this.archive, [{ opacity: 0 }, { opacity: 1 }], 400);
-      } else {
-        const poster = !replay && this.archive.querySelector('.poster-card[data-offset="0"] .poster-img');
-        if (poster?.offsetWidth && poster.offsetHeight) {
-          this._pullIntoPoster(poster);
-          this._approachWall(true);
-        } else {
-          // Direct links, curator previews and replays have no poster to fly through.
-          const layer = replay ? this.gallery : this.archive;
-          this._play(layer, [{ opacity: 0 }, { opacity: 1 }], 450, {
-            direction: replay ? 'normal' : 'reverse'
-          });
-          this._approachWall(false);
-        }
-      }
+      // Entrance tracks are written once. Exit mirrors each one around the end of
+      // the entrance, so the poster and wall hand over at the same moments.
+      const play = (element, frames, duration, { delay = 0, easing = 'ease-in-out', exitEasing } = {}) => {
+        this.animations.push(element.animate(frames, exit ? {
+          duration: Math.round(duration * EXIT_SPEED),
+          delay: Math.round((ENTRANCE_MS - delay - duration) * EXIT_SPEED),
+          easing: exitEasing ? reversedCurve(exitEasing) : easing,
+          fill: 'both', direction: 'reverse'
+        } : { duration, delay, easing, fill: 'both' }));
+      };
+      this._enter(replay, usePoster, play);
 
       const running = this.animations;
       Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
@@ -54,13 +61,21 @@
       });
     }
 
-    _play(element, frames, duration, options) {
-      this.animations.push(element.animate(frames, {
-        duration, easing: 'ease-in-out', fill: 'both', ...options
-      }));
+    _enter(replay, usePoster, play) {
+      const poster = usePoster && this.archive.querySelector('.poster-card[data-offset="0"] .poster-img');
+      const hasPoster = Boolean(poster?.naturalWidth && poster.offsetWidth && poster.offsetHeight);
+      if (hasPoster) {
+        this._pullIntoPoster(poster, play);
+      } else {
+        // Direct links and previews may have no poster yet. Replays fade in the gallery itself.
+        // Exits without a poster dissolve the archive back in over the receding wall.
+        if (replay) play(this.gallery, [{ opacity: 0 }, { opacity: 1 }], 450);
+        else play(this.archive, [{ opacity: 1 }, { opacity: 0 }], 450);
+      }
+      this._approachWall(hasPoster, play);
     }
 
-    _pullIntoPoster(poster) {
+    _pullIntoPoster(poster, play) {
       // The arena centre is the poster's destination even if its slide is still settling.
       const arena = poster.closest('.poster-stack-arena').getBoundingClientRect();
       const wall = this.archive.getBoundingClientRect();
@@ -77,17 +92,18 @@
 
       // Move past the poster as it dissolves so the push never stalls at the cut.
       const fade = { delay: PUSH_MS - CROSSFADE_MS };
-      this._play(this.archive, [
+      play(this.archive, [
         { transformOrigin, transform: 'scale(1)' },
         { transformOrigin, transform: `scale(${scale * 1.48})` }
       ], PUSH_MS, { easing: 'cubic-bezier(0.63, 0, 0.73, 0.55)' });
-      this._play(this.archive, [{ opacity: 1 }, { opacity: 0 }], CROSSFADE_MS, fade);
-      this._play(poster, [
+      play(this.archive, [{ opacity: 1 }, { opacity: 0 }], CROSSFADE_MS, fade);
+      play(poster, [
         { filter: 'blur(0px)' }, { filter: 'blur(1.8px)' }
       ], CROSSFADE_MS, fade);
     }
 
-    _approachWall(fromPoster) {
+    _approachWall(fromPoster, play) {
+      // From a poster, the wall grows in once the push hands over to the gallery.
       const delay = fromPoster ? PUSH_MS - CROSSFADE_MS + 60 : 0;
       const duration = ENTRANCE_MS - delay;
       const wall = this.gallery.querySelector('.exhibit-station.is-active');
@@ -100,15 +116,21 @@
       );
       layers.forEach((layer) => {
         const transformOrigin = `${wall.clientWidth / 2 - layer.offsetLeft}px ${wall.clientHeight / 2 - layer.offsetTop}px`;
-        this._play(layer, [
+        play(layer, [
           { transformOrigin, transform: fromPoster ? 'scale(0.48)' : 'scale(0.75)' },
           { transformOrigin, transform: 'scale(1)' }
-        ], duration, { delay, easing: 'cubic-bezier(0.17, 0.74, 0.22, 1)' });
+        ], duration, {
+          delay,
+          easing: 'cubic-bezier(0.17, 0.74, 0.22, 1)',
+          // The entrance settles slowly; backwards that would hold the wall still after
+          // the click. Leaving, it starts receding at once and speeds into the poster.
+          exitEasing: 'cubic-bezier(0.4, 0.15, 0.75, 0.55)'
+        });
       });
 
       this.gallery.querySelectorAll('.gallery-hud-top, .gallery-hud-bottom, .wall-edge-arrow').forEach((el) => {
         if (el.disabled) return;
-        this._play(el, [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], 340, {
+        play(el, [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], 340, {
           delay: ENTRANCE_MS - 340
         });
       });
