@@ -53,20 +53,15 @@
       <button
         id="btn-toggle-theme"
         type="button"
-        class="btn-theme-toggle"
+        class="theme-switch"
         aria-pressed="false"
         aria-label="다크 모드로 전환"
       >
-        <span class="theme-toggle-icon" aria-hidden="true">
-          <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7Z" />
-          </svg>
-          <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="8" cy="8" r="3" />
-            <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" />
-          </svg>
+        <span class="theme-switch-label theme-switch-label--dark" aria-hidden="true">Dark</span>
+        <span class="theme-switch-track" aria-hidden="true">
+          <span class="theme-switch-knob"></span>
         </span>
-        <span id="theme-toggle-label" class="theme-toggle-label">Dark</span>
+        <span class="theme-switch-label theme-switch-label--light" aria-hidden="true">Light</span>
       </button>
     </header>
 

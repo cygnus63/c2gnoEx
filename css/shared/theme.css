@@ -16,6 +16,12 @@
   --theme-toggle-bg-hover: rgba(26, 25, 23, 0.05);
   --theme-toggle-text: rgba(26, 25, 23, 0.78);
   --theme-toggle-text-hover: #181715;
+  --theme-switch-track: #1a1917;
+  --theme-switch-track-hover: #3a3833;
+  --theme-switch-knob: #f2efe9;
+  --theme-switch-label: rgba(26, 25, 23, 0.64);
+  --theme-switch-label-hover: rgba(26, 25, 23, 0.8);
+  --theme-switch-label-active: #1a1917;
 }
 
 html[data-theme='dark-gallery'],
@@ -31,6 +37,12 @@ html[data-theme='dark-gallery'],
   --theme-toggle-bg-hover: rgba(242, 242, 240, 0.05);
   --theme-toggle-text: #e1e2dd;
   --theme-toggle-text-hover: #ffffff;
+  --theme-switch-track: #d6d9dc;
+  --theme-switch-track-hover: #eef0f1;
+  --theme-switch-knob: #1c1e22;
+  --theme-switch-label: rgba(225, 226, 221, 0.56);
+  --theme-switch-label-hover: rgba(225, 226, 221, 0.8);
+  --theme-switch-label-active: #f6f5f1;
 }
 
 .btn-theme-toggle {
@@ -89,6 +101,96 @@ html[data-theme='dark-gallery'] .theme-toggle-icon .icon-moon {
 
 html[data-theme='dark-gallery'] .theme-toggle-icon .icon-sun {
   display: block;
+}
+
+/* Public-site DARK ◯ LIGHT switch: the knob slides and morphs moon ↔ sun. */
+.theme-switch {
+  --theme-switch-w: 34px;
+  --theme-switch-h: 18px;
+  --theme-switch-pad: 2px;
+  --theme-switch-knob-size: calc(var(--theme-switch-h) - 2 * var(--theme-switch-pad));
+  --theme-switch-travel: calc(var(--theme-switch-w) - var(--theme-switch-h));
+  --theme-switch-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 9px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-switch:focus-visible {
+  outline: 1.5px solid var(--theme-switch-label-active);
+  outline-offset: 4px;
+}
+
+.theme-switch-label {
+  color: var(--theme-switch-label);
+  transition: color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .theme-switch:hover .theme-switch-label {
+    color: var(--theme-switch-label-hover);
+  }
+
+  .theme-switch:hover .theme-switch-track {
+    background: var(--theme-switch-track-hover);
+  }
+}
+
+html:not([data-theme='dark-gallery']) .theme-switch .theme-switch-label--light,
+html[data-theme='dark-gallery'] .theme-switch .theme-switch-label--dark {
+  color: var(--theme-switch-label-active);
+}
+
+.theme-switch-track {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--theme-switch-w);
+  height: var(--theme-switch-h);
+  border-radius: 999px;
+  background: var(--theme-switch-track);
+  transition: background-color 0.42s ease;
+}
+
+/* Transparent disc + inset shadow: an offset shadow draws the crescent,
+   a full-radius spread fills the sun. Both interpolate smoothly. */
+.theme-switch-knob {
+  position: absolute;
+  top: var(--theme-switch-pad);
+  left: var(--theme-switch-pad);
+  width: var(--theme-switch-knob-size);
+  height: var(--theme-switch-knob-size);
+  border-radius: 50%;
+  transform: translateX(var(--theme-switch-travel));
+  box-shadow: inset 0 0 0 calc(var(--theme-switch-knob-size) / 2) var(--theme-switch-knob);
+  transition:
+    transform 0.5s var(--theme-switch-ease),
+    box-shadow 0.5s var(--theme-switch-ease);
+}
+
+html[data-theme='dark-gallery'] .theme-switch-knob {
+  transform: translateX(0);
+  box-shadow: inset calc(var(--theme-switch-knob-size) * 0.36) 0 0 0 var(--theme-switch-knob);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-label,
+  .theme-switch-track,
+  .theme-switch-knob {
+    transition: none;
+  }
 }
 
 .archive-brand {
