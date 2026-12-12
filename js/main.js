@@ -438,6 +438,7 @@
     function visitLocation() {
       const detail = global.location.pathname.match(/^\/exhibitions\/([^/]+)$/);
       if (detail) {
+        if (currentView === 'exit') global.EntranceController.skip();
         openPublic(detail[1]);
       } else {
         ++navigation;

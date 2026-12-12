@@ -6,6 +6,9 @@
   position: fixed;
   top: 8px;
   right: 14px;
+  border-radius: 2px;
+  background: var(--zoom-bg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
   z-index: 80;
   min-width: 44px;
   min-height: 44px;

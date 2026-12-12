@@ -59,22 +59,18 @@ html[data-theme-switching]::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #archive-stage {
-    transition-property: background-color, color;
-  }
-
-  .poster-card::before,
-  .poster-card::after {
-    transition-duration: 0.01ms !important;
-  }
-
   .stage,
   .poster-track,
   .poster-card,
+  .poster-card::before,
+  .poster-card::after,
   .gallery-wall-track,
+  .wall-edge-arrow,
   .gallery-hud-top,
-  .gallery-hud-bottom {
-    transition-duration: 0.01ms !important;
+  .gallery-hud-bottom,
+  .gallery-camera,
+  .placard-sharp-layer {
+    transition: none !important;
   }
 
   .gallery-camera,
@@ -82,4 +78,3 @@ html[data-theme-switching]::view-transition-new(root) {
     transition: none !important;
   }
 }
-

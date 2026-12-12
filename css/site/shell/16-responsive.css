@@ -60,6 +60,7 @@
 
 @media (max-width: 1032px) {
   #archive-stage {
+    padding-bottom: clamp(22px, 3.2vw, 40px);
     overflow-y: auto;
   }
 
@@ -107,19 +108,13 @@
   }
 
   .exhibit-station {
-    padding: 58px 20px 34px;
+    padding: max(68px, var(--ceiling-h) + 38px) 20px 26px;
   }
 
   .exhibit-station[data-type='title'],
   .exhibit-station[data-type='statement'],
   .exhibit-station[data-type='credits'] {
     padding-inline: clamp(28px, 8.5vw, 48px);
-  }
-
-  .station-statement-wall {
-    max-height: 100%;
-    overflow-y: auto;
-    touch-action: pan-y;
   }
 
   .station-artwork-stage {
@@ -185,7 +180,51 @@
   }
 
   .wall-edge-arrow {
-    display: none;
+    top: auto;
+    bottom: 0;
+    height: var(--floor-height);
+    transform: none;
+  }
+
+  .wall-edge-prev { left: 4px; }
+  .wall-edge-next { right: 4px; }
+
+  .gallery-scrubber {
+    max-width: calc(100vw - 112px);
+  }
+}
+
+/* Leave space for the artist, dates and entry controls on short phones. */
+@media (max-width: 1032px) and (max-height: 820px) and (orientation: portrait) {
+  .archive-main { gap: 10px; }
+  .poster-stack-arena { --arena-padding: 15px; }
+  .poster-track { --poster-w: min(70cqw, clamp(110px, 50svh - 134px, 300px)); }
+  .poster-meta-panel { gap: 17px; }
+  .poster-meta-copy {
+    --title-size: clamp(28px, min(14cqi, 6.2svh), 52px);
+    min-block-size: calc(2.4 * var(--title-size) + 5rem);
+    gap: 5px;
+  }
+  .meta-title-en { font-size: var(--title-size); }
+}
+
+@media (max-height: 550px) {
+  .exhibit-station {
+    padding-block: 62px 18px;
+  }
+
+  .placard-zoom-close-btn {
+    top: 4px;
+    right: 8px;
+    padding-block: 6px;
+  }
+
+  .gallery-hud-top {
+    inset: calc(var(--ceiling-h) + 3px) 16px auto;
+  }
+
+  .scrubber-tick {
+    width: 26px;
   }
 }
 
@@ -248,24 +287,44 @@
     --rows: 2;
     --collection-scale: 1;
   }
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .lightbox-stage {
+    padding-inline: 16px;
+  }
 
   .lightbox-canvas-wrap {
-    --lightbox-gap: clamp(12px, 2vw, 24px);
-    --lightbox-nav-width: 36px;
-    gap: var(--lightbox-gap);
+    display: grid;
+    width: 100%;
+    height: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 12px;
   }
 
-  .lightbox-nav-btn {
-    flex: 0 0 var(--lightbox-nav-width);
+  .lightbox-canvas-wrap:has(.lightbox-nav-btn:not([hidden])) {
+    --controls-space: 60px;
   }
 
-  .lightbox-canvas-print img {
-    max-width: min(88vmin, calc(100vw - 48px - 2 * (var(--lightbox-nav-width) + var(--lightbox-gap))), 940px);
-    max-height: min(76svh, calc(100svh - 112px));
+  .lightbox-figure {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .lightbox-nav-btn:first-child {
+    justify-self: end;
   }
 }
 
-@media (900px <= width <= 1032px) and (orientation: landscape) {
+@media (prefers-reduced-motion: reduce) {
+  .photo-lightbox,
+  .photo-lightbox.is-open {
+    transition: none;
+  }
+}
+
+@media (568px <= width <= 1032px) and (orientation: landscape) {
   #archive-stage {
     padding: calc(var(--ceiling-h) + clamp(10px, 1.6svh, 18px)) 4vw clamp(18px, 3.5svh, 28px);
   }
@@ -288,11 +347,11 @@
 
   .archive-main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: clamp(48px, 6vw, 64px);
+    gap: clamp(24px, 6vw, 64px);
   }
 
   .poster-track {
-    --poster-w: min(74cqw, 45svh, 365px);
+    --poster-w: min(68cqw, 45svh, 365px);
     --poster-gap: 18px;
   }
 
@@ -344,3 +403,45 @@
   }
 }
 
+/* Short displays still need an entrance within reach without scrolling. */
+@media (min-width: 568px) and (max-height: 550px) {
+  .poster-stack-arena { --arena-padding: 12px; }
+
+  .poster-meta-panel {
+    gap: 15px;
+  }
+
+  .poster-meta-copy {
+    gap: 4px;
+    min-block-size: auto;
+  }
+
+  .meta-title-en,
+  [data-title-style='nocturne'] .meta-title-en {
+    font-size: clamp(25px, min(15cqi, 10svh), 50px);
+  }
+
+  .meta-title-kr {
+    font-size: 16px;
+  }
+
+  .poster-actions { gap: 16px; }
+  .poster-arrows { gap: 6px; }
+  .meta-byline, .archive-counter { font-size: 11px; }
+  .btn-enter-minimal { font-size: 13px; }
+  .btn-bare-arrow { font-size: 16px; padding: 4px; }
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .title-wall-display {
+    font-size: clamp(35px, 14vw, 68px);
+  }
+
+  .title-wall-row {
+    row-gap: 20px;
+  }
+
+  .title-wall-sub {
+    margin-top: 16px;
+  }
+}

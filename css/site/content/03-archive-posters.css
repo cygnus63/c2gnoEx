@@ -9,7 +9,7 @@
   background:
     radial-gradient(ellipse 78% 60% at 50% 34%, var(--wall-lit) 0%, var(--wall-base) 58%, var(--wall-edge) 100%);
   color: var(--archive-text);
-  padding: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px)) clamp(24px, 5vw, 64px) clamp(22px, 3.2vw, 40px);
+  padding: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px)) clamp(24px, 5vw, 64px) calc(var(--floor-height) + 34px);
   transition:
     opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0.32s,
@@ -60,7 +60,7 @@
 
 .poster-stack-arena {
   --arena-padding: 36px;
-  --arena-right-fade: 26%;
+  --arena-right-fade: 19%;
   --arena-horizontal-mask: linear-gradient(
     to right,
     transparent,
@@ -160,7 +160,7 @@ html[data-theme='warm-gallery'] .poster-card[data-offset='0'] {
 
 .poster-card[data-offset='-1'],
 .poster-card[data-offset='1'] {
-  --card-blur: 1.6px;
+  --card-blur: 0.85px;
   --card-brightness: var(--poster-side-brightness);
   --card-saturate: var(--poster-side-saturate);
   --card-opacity: var(--poster-side-opacity);
@@ -170,7 +170,7 @@ html[data-theme='warm-gallery'] .poster-card[data-offset='0'] {
 
 .poster-card[data-offset='-1']:hover:not(.is-dragging),
 .poster-card[data-offset='1']:hover:not(.is-dragging) {
-  --card-blur: 0.8px;
+  --card-blur: 0.35px;
   --card-brightness: var(--poster-side-hover-brightness);
   --card-saturate: var(--poster-side-hover-saturate);
   --card-opacity: var(--poster-side-hover-opacity);
@@ -269,6 +269,8 @@ html[data-theme='dark-gallery'] .poster-card::before {
 }
 
 .meta-byline {
+  display: grid;
+  gap: 5px;
   margin: 4px 0 0;
   font-family: var(--font-sans);
   font-size: 12px;
@@ -276,6 +278,21 @@ html[data-theme='dark-gallery'] .poster-card::before {
   letter-spacing: 0.04em;
   color: var(--text-secondary);
   transition: color 0.32s ease;
+}
+
+#meta-artist {
+  color: var(--archive-title-kr);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+#meta-artist:empty {
+  display: none;
+}
+
+#meta-period {
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
 }
 
 .poster-actions {

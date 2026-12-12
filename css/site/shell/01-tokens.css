@@ -9,7 +9,7 @@
 
   /* Warm Gallery Theme (Reference Photo 2 & 3) */
   --grain-opacity: 0.042;
-  --gallery-vignette-opacity: 0.36;
+  --gallery-vignette-opacity: 0.24;
 
   --accent-color: #c83b2b;
 
@@ -22,11 +22,10 @@
   --zoom-bg: #f4f2ec;
   --zoom-border: rgba(26, 25, 23, 0.12);
 
-  --floor-height: clamp(38px, 6vh, 60px);
-  --plinth-ledge-height: 0px;
-  --plinth-riser-height: 0px;
-  --floor-surface: #e4e2dd;
-  --baseboard-line: rgba(26, 25, 23, 0.16);
+  --floor-height: clamp(40px, 12vh, 144px);
+  --floor-joint: rgb(44 37 28 / 0.13);
+  --floor-bevel: rgb(255 250 238 / 0.18);
+  --baseboard-line: rgb(39 34 28 / 0.48);
 
   /* Ceiling / lighting hardware */
   --ceiling-h: clamp(26px, 4.4vh, 42px);
@@ -34,43 +33,6 @@
   --ceiling-led-opacity: 1;
   --track-color: #dcdad5;
   --fixture-color: #f7f6f3;
-
-  /* Top exhibition navbar subtle scrim & text */
-  --gallery-nav-scrim: linear-gradient(
-    180deg,
-    rgba(18, 17, 15, 0.46) 0%,
-    rgba(18, 17, 15, 0.4578) 3.45%,
-    rgba(18, 17, 15, 0.4514) 6.9%,
-    rgba(18, 17, 15, 0.4409) 10.34%,
-    rgba(18, 17, 15, 0.4265) 13.79%,
-    rgba(18, 17, 15, 0.4085) 17.24%,
-    rgba(18, 17, 15, 0.3873) 20.69%,
-    rgba(18, 17, 15, 0.3634) 24.14%,
-    rgba(18, 17, 15, 0.3373) 27.59%,
-    rgba(18, 17, 15, 0.3095) 31.03%,
-    rgba(18, 17, 15, 0.2806) 34.48%,
-    rgba(18, 17, 15, 0.2511) 37.93%,
-    rgba(18, 17, 15, 0.2217) 41.38%,
-    rgba(18, 17, 15, 0.1929) 44.83%,
-    rgba(18, 17, 15, 0.1651) 48.28%,
-    rgba(18, 17, 15, 0.1388) 51.72%,
-    rgba(18, 17, 15, 0.1144) 55.17%,
-    rgba(18, 17, 15, 0.0922) 58.62%,
-    rgba(18, 17, 15, 0.0724) 62.07%,
-    rgba(18, 17, 15, 0.0552) 65.52%,
-    rgba(18, 17, 15, 0.0406) 68.97%,
-    rgba(18, 17, 15, 0.0286) 72.41%,
-    rgba(18, 17, 15, 0.0191) 75.86%,
-    rgba(18, 17, 15, 0.0119) 79.31%,
-    rgba(18, 17, 15, 0.0068) 82.76%,
-    rgba(18, 17, 15, 0.0034) 86.21%,
-    rgba(18, 17, 15, 0.0014) 89.66%,
-    rgba(18, 17, 15, 0.0004) 93.1%,
-    rgba(18, 17, 15, 0.0001) 96.55%,
-    rgba(18, 17, 15, 0) 100%
-  );
-  --gallery-nav-text: rgba(255, 254, 250, 0.94);
-  --gallery-nav-text-hover: #ffffff;
 
   /* Archive Main Screen & Global Surface (Warm Gallery Light) */
   --archive-bg: #e6e3db;
@@ -127,53 +89,14 @@ html[data-theme='dark-gallery'] {
   --zoom-bg: #121316;
   --zoom-border: rgba(255, 255, 255, 0.12);
 
-  --floor-height: clamp(38px, 6vh, 60px);
-  --plinth-ledge-height: 8px;
-  --plinth-riser-height: 7px;
-  --floor-surface: #111215;
-  --baseboard-line: rgba(255, 255, 255, 0.05);
+  --floor-joint: rgb(0 0 0 / 0.42);
+  --floor-bevel: rgb(228 226 222 / 0.055);
+  --baseboard-line: rgb(0 0 0 / 0.78);
 
   --ceiling-junction: rgba(255, 255, 255, 0.025);
   --ceiling-led-opacity: 0;
   --track-color: #060709;
   --fixture-color: #0e1013;
-
-  --gallery-nav-scrim: linear-gradient(
-    180deg,
-    rgba(6, 7, 9, 0.56) 0%,
-    rgba(6, 7, 9, 0.5574) 3.45%,
-    rgba(6, 7, 9, 0.5496) 6.9%,
-    rgba(6, 7, 9, 0.5367) 10.34%,
-    rgba(6, 7, 9, 0.5192) 13.79%,
-    rgba(6, 7, 9, 0.4973) 17.24%,
-    rgba(6, 7, 9, 0.4715) 20.69%,
-    rgba(6, 7, 9, 0.4424) 24.14%,
-    rgba(6, 7, 9, 0.4106) 27.59%,
-    rgba(6, 7, 9, 0.3768) 31.03%,
-    rgba(6, 7, 9, 0.3416) 34.48%,
-    rgba(6, 7, 9, 0.3057) 37.93%,
-    rgba(6, 7, 9, 0.2699) 41.38%,
-    rgba(6, 7, 9, 0.2348) 44.83%,
-    rgba(6, 7, 9, 0.201) 48.28%,
-    rgba(6, 7, 9, 0.169) 51.72%,
-    rgba(6, 7, 9, 0.1393) 55.17%,
-    rgba(6, 7, 9, 0.1123) 58.62%,
-    rgba(6, 7, 9, 0.0882) 62.07%,
-    rgba(6, 7, 9, 0.0672) 65.52%,
-    rgba(6, 7, 9, 0.0495) 68.97%,
-    rgba(6, 7, 9, 0.0349) 72.41%,
-    rgba(6, 7, 9, 0.0233) 75.86%,
-    rgba(6, 7, 9, 0.0145) 79.31%,
-    rgba(6, 7, 9, 0.0082) 82.76%,
-    rgba(6, 7, 9, 0.0041) 86.21%,
-    rgba(6, 7, 9, 0.0016) 89.66%,
-    rgba(6, 7, 9, 0.0005) 93.1%,
-    rgba(6, 7, 9, 0.0001) 96.55%,
-    rgba(6, 7, 9, 0) 100%
-  );
-  /* Neutral light text for navigation over the dark room */
-  --gallery-nav-text: #e1e2dd;
-  --gallery-nav-text-hover: #ffffff;
 
   /* Archive Main Screen & Global Surface (Dark Gallery):
      Lit by the same physically based ceiling track spotlight (`GalleryLighting`) as the exhibition;

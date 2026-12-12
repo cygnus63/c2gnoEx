@@ -2,6 +2,7 @@
   'use strict';
 
   const galleryStage = document.getElementById('gallery-stage');
+  const reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
   const IDENTITY_TRANSFORM = zoomTransform(0, 0, 1);
   const LIGHT_PROPERTIES = ['--label-light-tl', '--label-light-mid', '--label-light-br', '--label-shadow-map'];
 
@@ -25,11 +26,12 @@
   class PhotoLightboxController {
     constructor() {
       this.root = document.getElementById('photo-lightbox');
-      this.backdrop = document.getElementById('lightbox-backdrop');
+      this.print = this.root.querySelector('.lightbox-canvas-print');
       this.btnClose = document.getElementById('btn-lightbox-close');
       this.btnPrev = document.getElementById('btn-lightbox-prev');
       this.btnNext = document.getElementById('btn-lightbox-next');
       this.imgEl = document.getElementById('lightbox-img');
+      this.caption = this.root.querySelector('.lightbox-caption');
       this.indexEl = document.getElementById('lightbox-index');
       this.titleEl = document.getElementById('lightbox-title');
       this.noteEl = document.getElementById('lightbox-note');
@@ -40,11 +42,20 @@
       this.styleHint = 'coastal';
       this.isOpen = false;
       this.sourceEl = null;
+      this.zoom = null;
 
-      this.backdrop.addEventListener('click', () => this.close());
+      this.root.addEventListener('click', (e) => {
+        if (!e.target.closest('button, .lightbox-canvas-print, .lightbox-caption')) this.close();
+      });
       this.btnClose.addEventListener('click', () => this.close());
       this.btnPrev.addEventListener('click', () => this.step(-1));
       this.btnNext.addEventListener('click', () => this.step(1));
+      if (global.ResizeObserver) {
+        new ResizeObserver(() => {
+          this.caption.tabIndex = this.caption.scrollHeight > this.caption.clientHeight ? 0 : -1;
+        }).observe(this.caption);
+      }
+      this._bindSwipe();
     }
 
     open(panels, startIdx, themeHints) {
@@ -55,11 +66,11 @@
       this.styleHint = (themeHints && themeHints.styleHint) || 'coastal';
       this.sourceEl = themeHints?.sourceEl || document.activeElement;
 
-      this._renderCurrent();
       this.isOpen = true;
       this.root.classList.add('is-open');
       this.root.setAttribute('aria-hidden', 'false');
       this.root.inert = false;
+      this._renderCurrent(true);
       this.btnClose.focus({ preventScroll: true });
       galleryStage.inert = true;
     }
@@ -67,53 +78,121 @@
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
+      this._zoomPrint(true);
       galleryStage.inert = false;
-      this.sourceEl?.focus({ preventScroll: true });
+      this.wallPanel?.focus({ preventScroll: true });
       this.sourceEl = null;
+      this.wallPanel = null;
       this.root.inert = true;
       this.root.classList.remove('is-open');
       this.root.setAttribute('aria-hidden', 'true');
     }
 
     step(delta) {
-      if (this.panels.length < 2) return;
+      if (!this.isOpen || this.panels.length < 2) return;
       const n = this.panels.length;
       this.activeIdx = (this.activeIdx + delta + n) % n;
       this._renderCurrent();
     }
 
-    _renderCurrent() {
+    _bindSwipe() {
+      let start = null;
+      this.print.addEventListener('pointerdown', (e) => {
+        start = e.isPrimary && e.pointerType === 'touch' ? e : null;
+      });
+      this.print.addEventListener('pointercancel', () => { start = null; });
+      this.print.addEventListener('pointerup', (e) => {
+        if (start?.pointerId !== e.pointerId) return;
+        const dx = e.clientX - start.clientX;
+        const dy = e.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) this.step(dx < 0 ? 1 : -1);
+      });
+    }
+
+    _zoomPrint(closing) {
+      if (!this.wallPanel || !this.imgEl.naturalWidth || !this.print.animate || reducedMotion.matches) return;
+      if (closing && this.zoom?.playState === 'running') {
+        this.zoom.effect.updateTiming({ fill: 'backwards' });
+        this.zoom.reverse();
+        return;
+      }
+
+      const wall = this.wallPanel.getBoundingClientRect();
+      const print = this.print.getBoundingClientRect();
+      if (!wall.width || !wall.height || !print.width || !print.height) return;
+      const dx = wall.left - print.left + (wall.width - print.width) / 2;
+      const dy = wall.top - print.top + (wall.height - print.height) / 2;
+      // Reproduce the wall's object-fit: cover crop without stretching the photograph.
+      const scale = Math.max(wall.width / print.width, wall.height / print.height);
+      const cropX = (print.width - wall.width / scale) / 2;
+      const cropY = (print.height - wall.height / scale) / 2;
+      this.zoom = this.print.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${cropY}px ${cropX}px)` },
+        { transform: 'none', clipPath: 'inset(-80px)' }
+      ], {
+        duration: closing ? 320 : 460,
+        direction: closing ? 'reverse' : 'normal',
+        easing: 'cubic-bezier(0.25, 0.72, 0.26, 1)'
+      });
+    }
+
+    _loadPhoto(panel, opening) {
+      const preview = this.wallPanel?.querySelector('img');
+      const thumb = panel.thumbSrc && panel.src && preview?.naturalWidth && preview.currentSrc;
+      const first = new Image();
+      const mount = (img) => {
+        img.id = this.imgEl.id;
+        img.alt = panel.title || '';
+        img.draggable = false;
+        this.imgEl.replaceWith(img);
+        this.imgEl = img;
+      };
+      const ready = (img) => {
+        // A late thumbnail or full-size response must never replace the next work.
+        if (!this.isOpen || this.imgEl !== first) return;
+        if (img !== first) mount(img);
+        img.style.setProperty('--photo-ratio', img.naturalWidth / img.naturalHeight);
+        if (opening) {
+          this._zoomPrint(false);
+          opening = false;
+        }
+      };
+      mount(first);
+      first.addEventListener('load', () => ready(first), { once: true });
+      global.ArtFallback?.attach(first, this.paletteHint, this.styleHint, panel.id);
+      first.src = thumb || panel.src || panel.thumbSrc;
+      if (thumb) {
+        const full = new Image();
+        full.addEventListener('load', () => ready(full), { once: true });
+        full.src = panel.src;
+      }
+    }
+
+    _renderCurrent(opening = false) {
       const panel = this.panels[this.activeIdx];
       if (!panel) return;
 
-      const freshImg = this.imgEl.cloneNode(true);
-      this.imgEl.parentNode.replaceChild(freshImg, this.imgEl);
-      this.imgEl = freshImg;
+      this.zoom?.cancel();
+      this.zoom = null;
+      const prints = this.sourceEl?.closest('.artwork-collection')?.querySelectorAll('button.artwork-panel');
+      this.wallPanel = prints?.[this.activeIdx] || this.sourceEl;
+      this._loadPhoto(panel, opening);
 
-      this.imgEl.src = panel.src || panel.thumbSrc;
-      this.imgEl.alt = panel.title || '';
-      if (global.ArtFallback) {
-        global.ArtFallback.attach(this.imgEl, this.paletteHint, this.styleHint, panel.id);
+      const n = this.panels.length;
+      const neighbors = n > 2 ? [-1, 1] : n === 2 ? [1] : [];
+      for (const offset of neighbors) {
+        const adjacent = this.panels[(this.activeIdx + offset + n) % n];
+        const preload = new Image();
+        preload.src = adjacent.src || adjacent.thumbSrc;
       }
+      this.btnPrev.hidden = n < 2;
+      this.btnNext.hidden = n < 2;
 
-      const hasMulti = this.panels.length > 1;
-      if (hasMulti) {
-        const n = this.panels.length;
-        for (const offset of [-1, 1]) {
-          const adjacent = this.panels[(this.activeIdx + offset + n) % n];
-          const adjSrc = adjacent?.src || adjacent?.thumbSrc;
-          if (adjSrc) {
-            const preload = new Image();
-            preload.src = adjSrc;
-          }
-        }
-      }
-      this.btnPrev.hidden = !hasMulti;
-      this.btnNext.hidden = !hasMulti;
-
-      this.indexEl.textContent = `${panel.indexLabel || global.ViewUtils.pad2(this.activeIdx + 1)} / ${global.ViewUtils.pad2(this.panels.length)}`;
+      this.indexEl.textContent = `${panel.indexLabel || global.ViewUtils.pad2(this.activeIdx + 1)} / ${global.ViewUtils.pad2(n)}`;
       this.titleEl.textContent = panel.title || '';
       this.noteEl.textContent = panel.note || panel.dimensions || '';
+      this.caption.scrollTop = 0;
     }
   }
 
@@ -303,13 +382,6 @@
       style.top = `${metrics.targetTop}px`;
       style.width = `${metrics.targetW}px`;
       style.height = `${metrics.targetH}px`;
-
-      const surface = this.sourceEl.querySelector(':scope > .wall-label-surface');
-      const designW = parseFloat(surface.style.width) || surface.offsetWidth;
-      const surfaceScale = metrics.targetW / designW;
-      style.setProperty('--reading-surface-width', `${designW}px`);
-      style.setProperty('--reading-surface-height', `${metrics.targetH / surfaceScale}px`);
-      style.setProperty('--reading-surface-transform', surfaceScale === 1 ? 'none' : `scale(${surfaceScale})`);
     }
 
     _syncLighting() {
