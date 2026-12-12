@@ -299,30 +299,17 @@
       }, 820);
     }
 
-    setActiveIndex(nextIdx) {
-      const n = this.exhibitions.length;
-      if (!n) return;
-
-      const normalized = ((nextIdx % n) + n) % n;
-      if (normalized === this.activeIndex) return;
-
-      const forward = (normalized - this.activeIndex + n) % n;
-      const backward = (this.activeIndex - normalized + n) % n;
-
-      if (forward === 1) {
-        this._step(1);
-        return;
+    selectExhibition(slug) {
+      const index = this.exhibitions.findIndex((exhibition) => exhibition.slug === slug);
+      if (index < 0) return false;
+      if (index !== this.activeIndex) {
+        this._normalizeTrackIndexIfNeeded();
+        this.activeIndex = index;
+        this.trackIndex = this.cloneCount + index;
+        this._updateTrackLayout(false);
+        this._updateMetaPanel();
       }
-      if (backward === 1) {
-        this._step(-1);
-        return;
-      }
-
-      this._normalizeTrackIndexIfNeeded();
-      this.activeIndex = normalized;
-      this.trackIndex = this.cloneCount + normalized;
-      this._updateTrackLayout(true);
-      this._updateMetaPanel();
+      return true;
     }
 
     next() {

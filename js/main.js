@@ -187,6 +187,7 @@
 
     global.EntranceController.start({
       fromView,
+      usePoster: fromView === 'archive' && global.PosterStackController.selectExhibition(exhibition.slug),
       onComplete: () => {
         setView('gallery');
         global.GalleryLighting?.resumeRest();
@@ -234,6 +235,7 @@
     global.EntranceController.start({
       fromView: 'gallery',
       toView: 'archive',
+      usePoster: global.PosterStackController.selectExhibition(activeExhibition.slug),
       onComplete: () => {
         setView('archive');
         archiveOpener.focus({ preventScroll: true });
@@ -362,8 +364,7 @@
       global.PosterStackController.init(exhibitions, {
         onEnter: (item) => openPublic(item.slug, true)
       });
-      const index = exhibitions.findIndex((item) => item.slug === selectedSlug);
-      if (index >= 0) global.PosterStackController.setActiveIndex(index);
+      global.PosterStackController.selectExhibition(selectedSlug);
       posterMeta.hidden = !exhibitions.length;
       showStatus(exhibitions.length ? '' : '공개된 전시가 없습니다.');
       archiveLoaded = true;
