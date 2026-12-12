@@ -455,8 +455,6 @@
     }
 
     _renderScrubber() {
-      delete this.wallStatus.dataset.index;
-      this.wallStatus.replaceChildren();
       this.scrubber.innerHTML = '';
       this.scrubberTicks = [];
 
@@ -465,12 +463,6 @@
         btn.type = 'button';
         btn.className = 'scrubber-tick';
         btn.setAttribute('aria-label', `${idx + 1}. ${item.label} 이동`);
-        btn.addEventListener('pointerenter', (e) => {
-          if (e.pointerType === 'mouse') this._showLocation(idx);
-        });
-        btn.addEventListener('pointerleave', () => this._showLocation(this.activeIndex));
-        btn.addEventListener('focus', () => this._showLocation(idx));
-        btn.addEventListener('blur', () => this._showLocation(this.activeIndex));
         btn.addEventListener('click', () => this.goTo(idx));
         this.scrubber.appendChild(btn);
         this.scrubberTicks.push(btn);
@@ -483,19 +475,10 @@
       return this.viewport.clientWidth / 2 - (stationEl.offsetLeft + stationEl.offsetWidth / 2);
     }
 
-    _showLocation(index) {
-      const item = this.virtualStations[index];
-      if (!item || this.wallStatus.dataset.index === String(index)) return;
-      this.wallStatus.dataset.index = String(index);
-      const number = document.createElement('span');
-      number.className = 'wall-number';
-      const { pad2 } = global.ViewUtils;
-      number.textContent = `${pad2(index + 1)} / ${pad2(this.virtualStations.length)}`;
-      this.wallStatus.replaceChildren(number, item.label);
-    }
-
     _updateGuide() {
-      this._showLocation(this.activeIndex);
+      const { label } = this.virtualStations[this.activeIndex];
+      const status = `${this.activeIndex + 1} / ${this.virtualStations.length} · ${label}`;
+      if (this.wallStatus.textContent !== status) this.wallStatus.textContent = status;
       const current = this.scrubberTicks[this.activeIndex];
       // Scroll just the guide, never the viewport or an embedding preview editor.
       this.scrubber.scrollLeft = current.offsetLeft + (current.offsetWidth - this.scrubber.clientWidth) / 2;

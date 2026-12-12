@@ -1,15 +1,12 @@
 (function (global) {
   'use strict';
 
-  // Travel between the poster wall and the installed exhibition. Keep lights,
-  // shadows, lettering and prints locked to the same camera throughout.
+  // Keep both walls full-frame and dissolve between them without moving the camera.
   class EntranceController {
     constructor() {
       this.archive = document.getElementById('archive-stage');
       this.gallery = document.getElementById('gallery-stage');
-      this.camera = document.getElementById('gallery-camera');
-      this.controls = this.gallery.querySelectorAll('.gallery-hud-top, .gallery-hud-bottom, .wall-edge-arrow');
-      this.animations = [];
+      this.fade = null;
       this.isRunning = false;
     }
 
@@ -17,60 +14,36 @@
       this.cancel();
       this.isRunning = true;
       this.onComplete = onComplete;
-      if (global.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.camera.animate) {
+      if (global.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.gallery.animate) {
         this.skip();
         return;
       }
 
       const exit = toView === 'archive';
       const replay = !exit && fromView === 'gallery';
-      const duration = exit ? 860 : 1400;
-      const play = (el, frames, options = {}) => {
-        this.animations.push(el.animate(frames, { duration, fill: 'both', ...options }));
-      };
-
       this.gallery.classList.add('is-active', exit ? 'is-leaving' : 'is-entering');
-      play(this.camera, [{ transform: 'scale(0.79)' }, { transform: 'scale(1)' }], {
-        direction: exit ? 'reverse' : 'normal',
-        easing: exit ? 'cubic-bezier(0.28, 0.72, 0.45, 1)' : 'cubic-bezier(0.31, 0.08, 0.17, 1)'
-      });
-
-      if (replay) {
-        play(this.gallery, [{ opacity: 0 }, { opacity: 1 }], { duration: 440 });
-      } else {
+      if (!replay) {
         this.archive.classList.remove('is-active');
-        this.archive.classList.add(exit ? 'is-exit-target' : 'is-transitioning');
+        this.archive.classList.add('is-transitioning');
         this.archive.setAttribute('aria-hidden', 'true');
-        play(this.archive, [
-          { transform: 'scale(1)', opacity: 1 },
-          { transform: 'scale(1.12)', opacity: 0 }
-        ], {
-          duration: exit ? 620 : 570,
-          delay: exit ? 240 : 0,
-          direction: exit ? 'reverse' : 'normal',
-          easing: 'ease-in-out'
-        });
       }
 
-      this.controls.forEach((el) => {
-        if (el.disabled) return;
-        play(el, [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], {
-          duration: exit ? 200 : 420,
-          delay: exit ? 0 : duration - 420,
-          direction: exit ? 'reverse' : 'normal',
-          easing: 'ease-out'
-        });
+      const layer = replay ? this.gallery : this.archive;
+      this.fade = layer.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: exit || replay ? 400 : 560,
+        direction: exit || replay ? 'normal' : 'reverse',
+        easing: 'ease-in-out',
+        fill: 'both'
       });
-      const animations = this.animations;
-      Promise.all(animations.map((animation) => animation.finished)).then(() => {
-        if (animations === this.animations) this.skip();
-      }, () => {}); // Cancellation settles the view synchronously via skip().
+      this.fade.onfinish = (event) => {
+        if (event.target === this.fade) this.skip();
+      };
     }
 
     cancel() {
-      this.animations.forEach((animation) => animation.cancel());
-      this.animations = [];
-      this.archive.classList.remove('is-transitioning', 'is-exit-target');
+      this.fade?.cancel();
+      this.fade = null;
+      this.archive.classList.remove('is-transitioning');
       this.gallery.classList.remove('is-entering', 'is-leaving');
       this.onComplete = null;
       this.isRunning = false;

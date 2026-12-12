@@ -78,55 +78,12 @@
 }
 
 .gallery-camera {
-  --side-wall: clamp(142px, 11vw, 186px);
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
   transform-origin: 0 0;
   transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* End walls turn towards the viewer using the same projection as the floor.
-   At the threshold both are visible. In the hall, only the ends of the run are. */
-.gallery-camera::before,
-.gallery-camera::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: 7;
-  top: var(--ceiling-h);
-  height: calc(100% - var(--ceiling-h) - var(--floor-height));
-  width: calc(var(--floor-focal) * 0.55);
-  background:
-    linear-gradient(180deg, rgb(0 0 0 / 0.14), transparent 20%, transparent 75%, rgb(0 0 0 / 0.18)),
-    linear-gradient(to right, rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.28)),
-    var(--wall-edge);
-  border-bottom: 3px solid var(--baseboard-line);
-  transform-origin: left center;
-  transform: translateX(var(--return-x, 0px)) rotateY(-90deg);
-  transition: transform 690ms cubic-bezier(0.38, 0.03, 0.19, 1);
-}
-
-.gallery-camera::before {
-  left: 0;
-}
-
-.gallery-camera::after {
-  left: 100%;
-}
-
-.gallery-camera:has(.exhibit-station:first-child.is-active[data-type='title'])::before {
-  --return-x: var(--side-wall);
-}
-
-.gallery-camera:has(.exhibit-station:last-child.is-active[data-type='credits'])::after {
-  --return-x: calc(-1 * var(--side-wall));
-}
-
-#gallery-stage:is(.is-entering, .is-leaving) .gallery-camera::before,
-#gallery-stage:is(.is-entering, .is-leaving) .gallery-camera::after {
-  transition: none;
 }
 
 .gallery-camera.is-zoom-animating {
@@ -217,11 +174,6 @@
   scrollbar-width: thin;
   touch-action: pan-y pinch-zoom;
   overflow-wrap: anywhere;
-}
-
-.exhibit-station:first-child[data-type='title'],
-.exhibit-station:last-child[data-type='credits'] {
-  padding-inline: max(6vw, var(--side-wall) + 24px);
 }
 
 .exhibit-station:not(.is-near) {

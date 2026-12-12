@@ -1,25 +1,6 @@
-#archive-stage:is(.is-transitioning, .is-exit-target) {
+#archive-stage.is-transitioning {
   visibility: visible;
   pointer-events: none;
   z-index: 20;
   transition: none;
-  transform-origin: 50% 48%;
 }
-
-#gallery-stage:is(.is-entering, .is-leaving) .gallery-viewport {
-  background: linear-gradient(#acaaa7, #cac9c7 24%, #c5c1ba 60%, #aba59e);
-}
-
-html[data-theme='dark-gallery'] #gallery-stage:is(.is-entering, .is-leaving) .gallery-viewport {
-  background: #08090b;
-}
-
-#gallery-stage:is(.is-entering, .is-leaving) .exhibit-station:not(.is-active) {
-  visibility: hidden;
-}
-
-#gallery-stage:is(.is-entering, .is-leaving) .gallery-camera {
-  transform-origin: 50% 100%;
-  transition: none;
-}
-

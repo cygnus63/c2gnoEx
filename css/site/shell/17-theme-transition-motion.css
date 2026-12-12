@@ -69,8 +69,6 @@ html[data-theme-switching]::view-transition-new(root) {
   .gallery-hud-top,
   .gallery-hud-bottom,
   .gallery-camera,
-  .gallery-camera::before,
-  .gallery-camera::after,
   .placard-sharp-layer {
     transition: none !important;
   }

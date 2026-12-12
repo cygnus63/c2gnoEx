@@ -55,10 +55,6 @@
     padding: max(68px, var(--ceiling-h) + 38px) 20px 26px;
   }
 
-  .gallery-camera {
-    --side-wall: 0px;
-  }
-
   .exhibit-station[data-type='title'],
   .exhibit-station[data-type='statement'],
   .exhibit-station[data-type='credits'] {
@@ -137,8 +133,7 @@
   .wall-edge-prev { left: 4px; }
   .wall-edge-next { right: 4px; }
 
-  .gallery-scrubber,
-  #gallery-wall-status {
+  .gallery-scrubber {
     max-width: calc(100vw - 112px);
   }
 }
@@ -170,20 +165,6 @@
 
   .gallery-hud-top {
     inset: calc(var(--ceiling-h) + 3px) 16px auto;
-  }
-
-  .gallery-hud-bottom {
-    flex-direction: row;
-    gap: 16px;
-    padding-top: 3px;
-  }
-
-  #gallery-wall-status {
-    max-width: 34vw;
-  }
-
-  .gallery-scrubber {
-    max-width: min(45vw, calc(66vw - 128px));
   }
 
   .scrubber-tick {

@@ -44,7 +44,7 @@
 
   /**
    * Transform-immune & CSS-zoom-aware box of `node` in `station` wall coordinates.
-   * `contentEl` shares any entrance/exit scale transform with `node`, so dividing
+   * `contentEl` shares the camera's zoom transform with `node`, so dividing
    * bounding-rect deltas by `contentScale` cancels transient transforms while
    * preserving CSS `zoom` (e.g. `zoom: 0.5` on `.wall-label`).
    */
