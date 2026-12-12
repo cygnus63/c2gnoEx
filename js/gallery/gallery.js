@@ -2,8 +2,37 @@
   'use strict';
 
   const reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
-  const SLIDE_MS = 640;
-  const SETTLE_MS = 360;
+  const SLIDE_MS = 740;
+  const SETTLE_MS = 420;
+  const RELEASE_VELOCITY_WINDOW_MS = 80;
+  const MAX_REVERSAL_COAST_PX = 32;
+
+  function transformVelocity(transition) {
+    const { duration, easing } = transition.effect.getTiming();
+    const elapsed = transition.currentTime ?? 0;
+    const bezier = 'cubic-bezier(';
+    if (elapsed >= duration || !easing.startsWith(bezier)) return 0;
+    const progress = elapsed / duration;
+    const [x1, y1, x2, y2] = easing.slice(bezier.length, -1).split(',').map(Number);
+    const [from, to] = transition.effect.getKeyframes();
+    const distance = new DOMMatrixReadOnly(to.transform).m41 - new DOMMatrixReadOnly(from.transform).m41;
+
+    // Find the curve parameter at this elapsed time, then take dy/dx.
+    let lower = 0;
+    let upper = progress > 0 ? 1 : 0;
+    for (let i = 0; i < 20; i++) {
+      const t = (lower + upper) / 2;
+      const inverse = 1 - t;
+      const x = 3 * t * inverse * (inverse * x1 + t * x2) + t ** 3;
+      if (x < progress) lower = t;
+      else upper = t;
+    }
+    const t = (lower + upper) / 2;
+    const inverse = 1 - t;
+    const derivative = (a, b) => inverse ** 2 * a + 2 * t * inverse * (b - a) + t ** 2 * (1 - b);
+    const velocity = (distance / duration) * derivative(y1, y2) / derivative(x1, x2);
+    return Number.isFinite(velocity) ? velocity : 0;
+  }
 
   function hexLuminance(hex) {
     const clean = String(hex || '').replace('#', '');
@@ -40,6 +69,7 @@
       this.wheelLastTime = 0;
       this.wheelLocked = false;
       this.nearTimer = 0;
+      this.coasting = false;
 
       this.placardSizeObserver = global.ResizeObserver && new ResizeObserver((entries) => {
         entries.forEach(({ target }) => {
@@ -506,24 +536,84 @@
       global.GalleryLighting?.resumeBackground(this.activeIndex);
     }
 
-    _slideTo(index, previous, immediate) {
+    _wallOffset() {
+      return new DOMMatrixReadOnly(global.getComputedStyle(this.track).transform).m41;
+    }
+
+    _retargetEasing(from, to, duration, velocity) {
+      const remaining = to - from;
+      if (!remaining || !velocity) return '';
+      let controlDistance = 0.72 * Math.abs(remaining);
+      if (remaining * velocity < 0) {
+        // Let reversals slow to a stop without moving past the ends of the gallery.
+        const direction = Math.sign(velocity);
+        const edge = this._computeCenterOffset(direction > 0 ? 0 : this.stationEls.length - 1);
+        const clearance = Math.max(0, (edge - from) * direction);
+        const coast = Math.min(MAX_REVERSAL_COAST_PX, clearance);
+        // With the second y control at 1, reverse travel is bounded by 0.75 * y1².
+        controlDistance = Math.min(controlDistance, Math.sqrt(coast * Math.abs(remaining) / 0.75));
+      }
+      if (!controlDistance) return '';
+      const x = Math.min(0.3, controlDistance / (Math.abs(velocity) * duration));
+      if (x < 0.000001) return '';
+      const y = velocity * duration * x / remaining;
+      return `cubic-bezier(${x}, ${y}, 0.55, 1)`;
+    }
+
+    _slideTo(index, previous, { immediate, releaseVelocity = 0 } = {}) {
       const distance = index - previous;
-      const duration = this.drag || !distance ? SETTLE_MS : SLIDE_MS;
+      const settling = Boolean(this.drag?.horizontal);
+      let duration = settling || !distance ? SETTLE_MS : SLIDE_MS;
+      let offset = this._computeCenterOffset(index);
+      this.drag = null;
+      this.viewport.classList.remove('is-dragging');
+
       // A guide jump skips the intervening rooms instead of racing through them.
       const animate = !immediate && !reducedMotion.matches && Math.abs(distance) <= 1;
       global.GalleryLighting?.ensureRendered(index);
       if (animate) {
+        const transition = settling ? null : this.track.getAnimations()
+          .find(animation => animation.transitionProperty === 'transform');
+        if (transition && !distance) return;
+        this.coasting = false;
         global.GalleryLighting?.pauseBackground();
         this.stationEls[index].classList.add('is-near');
+        let easing = '';
+        if (settling) {
+          // Read the held position before enabling the transition, even on a same-frame release.
+          const remaining = offset - this._wallOffset();
+          const y = remaining ? Math.min(0.72, Math.max(0, 0.3 * releaseVelocity * duration / remaining)) : 0;
+          easing = `cubic-bezier(0.3, ${y}, 0.55, 1)`;
+        } else if (transition) {
+          const from = this._wallOffset();
+          const velocity = transformVelocity(transition);
+          // A target under the moving viewport needs room to brake before returning.
+          const coast = Math.min(MAX_REVERSAL_COAST_PX, Math.abs(velocity) * 50);
+          const edge = this._computeCenterOffset(velocity > 0 ? 0 : this.stationEls.length - 1);
+          if (Math.abs(offset - from) < coast && Math.abs(edge - from) >= coast) {
+            this.coasting = true;
+            offset = from + Math.sign(velocity) * coast;
+            duration = 2 * coast / Math.abs(velocity);
+            easing = 'cubic-bezier(0.333333, 0.666667, 0.666667, 1)';
+          } else {
+            easing = this._retargetEasing(from, offset, duration, velocity);
+          }
+          // Commit the displayed position so CSS does not shorten a reversal.
+          this.track.classList.remove('is-animating');
+          this.track.style.transform = `translateX(${from}px)`;
+          this._wallOffset();
+        }
+        this.track.style.setProperty('--slide-easing', easing);
         this.track.style.setProperty('--slide-duration', `${duration}ms`);
         global.clearTimeout(this.nearTimer);
-        this.nearTimer = global.setTimeout(() => this._pruneNearStations(), duration + 80);
+        this.nearTimer = global.setTimeout(() => this._onSlideEnd(), duration + 80);
       } else {
+        this.coasting = false;
         this._pruneNearStations();
       }
 
       this.track.classList.toggle('is-animating', animate);
-      this.track.style.transform = `translateX(${this._computeCenterOffset(index)}px)`;
+      this.track.style.transform = `translateX(${offset}px)`;
     }
 
     goTo(index, options) {
@@ -545,7 +635,7 @@
       }
       this.activeIndex = clamped;
 
-      this._slideTo(clamped, prevIndex, options?.immediate);
+      this._slideTo(clamped, prevIndex, options);
       this.stationEls.forEach((el, idx) => {
         el.classList.toggle('is-active', idx === clamped);
         el.inert = idx !== clamped;
@@ -566,7 +656,7 @@
     }
 
     step(delta) {
-      if (!this.drag && !this.virtualStations[this.activeIndex + delta]) return;
+      if (!this.virtualStations[this.activeIndex + delta]) return;
       this.goTo(this.activeIndex + delta);
     }
 
@@ -574,9 +664,21 @@
       this._finishWallSlide();
     }
 
+    _onSlideEnd() {
+      if (this.coasting) {
+        this._slideTo(this.activeIndex, this.activeIndex);
+      } else {
+        this._pruneNearStations();
+      }
+    }
+
     _finishWallSlide() {
       this.track.getAnimations().forEach((animation) => animation.finish());
       this.track.classList.remove('is-animating');
+      if (this.coasting) {
+        this.coasting = false;
+        this.track.style.transform = `translateX(${this._computeCenterOffset(this.activeIndex)}px)`;
+      }
       this._pruneNearStations();
     }
 
@@ -598,9 +700,12 @@
 
       // Finish a wall slide before a newly focused control must be visible.
       this.track.addEventListener('focusin', () => this._finishWallSlide());
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches && this.coasting) this._finishWallSlide();
+      });
       this.track.addEventListener('transitionend', (e) => {
-        if (e.target === this.track && e.propertyName === 'transform') {
-          this._pruneNearStations();
+        if (e.target === this.track && e.propertyName === 'transform' && !this.drag?.horizontal) {
+          if (!this.track.getAnimations().length) this._onSlideEnd();
         }
       });
 
@@ -625,8 +730,8 @@
         if (e.target.closest('.placard-sharp-layer')) return;
         if (e.target.closest('button:not(.artwork-panel)')) return;
         this.drag = {
-          pointerId: e.pointerId, x: e.clientX, y: e.clientY, dx: 0,
-          startTime: performance.now(), horizontal: false
+          pointerId: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, offset: 0,
+          startTime: e.timeStamp, moveTime: e.timeStamp, velocity: 0, horizontal: false
         };
       });
 
@@ -644,30 +749,44 @@
           // Delay capture until the direction is known. A tap still reaches the print.
           drag.horizontal = true;
           this.viewport.setPointerCapture(e.pointerId);
-          this._finishWallSlide();
+          // Hand the rendered position over to the pointer during an in-flight slide.
+          drag.origin = this._wallOffset();
+          drag.min = this._computeCenterOffset(this.stationEls.length - 1) - drag.origin;
+          drag.max = this._computeCenterOffset(0) - drag.origin;
+          this.coasting = false;
+          this.track.classList.remove('is-animating');
+          global.clearTimeout(this.nearTimer);
           this.viewport.classList.add('is-dragging');
           global.GalleryLighting?.pauseBackground();
-          drag.origin = this._computeCenterOffset(this.activeIndex);
         }
 
         const neighbor = this.activeIndex - Math.sign(dx);
         if (this.stationEls[neighbor]) global.GalleryLighting?.ensureRendered(neighbor);
-        drag.dx = this.stationEls[neighbor] ? dx : 0;
-        this.track.style.transform = `translateX(${drag.origin + drag.dx}px)`;
+        const offset = Math.max(drag.min, Math.min(drag.max, dx));
+        // Use the full gesture for navigation, even if the wall reached its edge early.
+        drag.dx = dx;
+        if (offset !== drag.offset) {
+          drag.velocity = (offset - drag.offset) / Math.max(1, e.timeStamp - drag.moveTime);
+          drag.moveTime = e.timeStamp;
+          drag.offset = offset;
+        }
+        this.track.style.transform = `translateX(${drag.origin + offset}px)`;
       });
 
       const finish = (e) => {
         const drag = this.drag;
         if (drag?.pointerId !== e.pointerId) return;
-        if (drag.horizontal) {
-          this.viewport.classList.remove('is-dragging');
-          const travel = Math.abs(drag.dx);
-          const velocity = travel / Math.max(1, performance.now() - drag.startTime);
-          const threshold = Math.min(140, this.viewport.clientWidth * 0.14);
-          const advance = e.type === 'pointerup' && (travel > threshold || (travel > 32 && velocity > 0.45));
-          this.step(advance ? -Math.sign(drag.dx) : 0);
+        if (!drag.horizontal) {
+          this.drag = null;
+          return;
         }
-        this.drag = null;
+        const travel = Math.abs(drag.dx);
+        const velocity = travel / Math.max(1, e.timeStamp - drag.startTime);
+        const threshold = Math.min(140, this.viewport.clientWidth * 0.14);
+        const released = e.type === 'pointerup';
+        const advance = released && (travel > threshold || (travel > 32 && velocity > 0.45));
+        const releaseVelocity = released && e.timeStamp - drag.moveTime <= RELEASE_VELOCITY_WINDOW_MS ? drag.velocity : 0;
+        this.goTo(this.activeIndex + (advance ? -Math.sign(drag.dx) : 0), { releaseVelocity });
       };
       global.addEventListener('pointerup', finish);
       global.addEventListener('pointercancel', finish);

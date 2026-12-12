@@ -58,6 +58,68 @@ async function openArtworkWall(t, options, theme = 'warm-gallery', { wall: wallI
   return page;
 }
 
+async function pauseWall(page, target) {
+  await page.locator('#gallery-wall-track').evaluate(async (wall, target) => {
+    const [slide] = wall.getAnimations();
+    slide.pause();
+    await slide.ready;
+    let low = 0;
+    let high = slide.effect.getTiming().duration;
+    const start = new DOMMatrixReadOnly(slide.effect.getKeyframes()[0].transform).m41;
+    for (let i = 0; i < 30; i++) {
+      const time = (low + high) / 2;
+      slide.currentTime = time;
+      const x = wall.getBoundingClientRect().x;
+      if ((x < target) === (start < target)) low = time;
+      else high = time;
+    }
+  }, target);
+}
+
+test('grabbing a moving wall respects both gallery edges', async t => {
+  const page = await openArtworkWall(t, { viewport: { width: 1000, height: 740 } });
+  const ticks = page.locator('.scrubber-tick');
+  const last = await ticks.count() - 1;
+  for (const [index, direction] of [[0, 1], [last, -1]]) {
+    await ticks.nth(index).click();
+    await page.keyboard.press(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
+    const edge = -1000 * index;
+    await pauseWall(page, edge - direction * 25);
+    await page.mouse.move(500, 180);
+    await page.mouse.down();
+    await page.mouse.move(500 + direction * 180, 180);
+    const box = await page.locator('#gallery-wall-track').boundingBox();
+    assert.ok(Math.abs(box.x - edge) < 1);
+    await page.mouse.up();
+    assert.equal(await ticks.nth(index).getAttribute('aria-current'), 'location');
+  }
+});
+
+test('retargeting at a passing wall brakes before returning and accepts another input', async t => {
+  const page = await openArtworkWall(t, { viewport: { width: 1000, height: 740 } });
+  const track = page.locator('#gallery-wall-track');
+  for (const repeat of [false, true]) {
+    await page.locator('.scrubber-tick').last().click();
+    await page.locator('.scrubber-tick').first().click();
+    await page.keyboard.press('ArrowRight');
+    await pauseWall(page, -100);
+    await page.keyboard.press('ArrowRight');
+    await pauseWall(page, repeat ? -999.999 : -1000);
+    const x = await track.evaluate((wall, repeat) => {
+      document.querySelector('#btn-wall-prev').click();
+      if (repeat) document.querySelector('#btn-wall-next').click();
+      const [slide] = wall.getAnimations();
+      slide.currentTime = 16;
+      return wall.getBoundingClientRect().x;
+    }, repeat);
+    assert.ok(x < -1005 && x > -1150, String(x));
+    await page.waitForFunction(target => {
+      const wall = document.querySelector('#gallery-wall-track');
+      return !wall.getAnimations().length && Math.abs(wall.getBoundingClientRect().x - target) < 1;
+    }, repeat ? -2000 : -1000);
+  }
+});
+
 async function settledReader(page) {
   await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).opacity === '1', layerSelector);
 }

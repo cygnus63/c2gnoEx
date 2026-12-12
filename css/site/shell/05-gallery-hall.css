@@ -145,11 +145,12 @@
   display: flex;
   align-items: stretch;
   height: calc(100% - var(--floor-height));
+  transition: none;
   will-change: transform;
 }
 
 .gallery-wall-track.is-animating {
-  transition: transform var(--slide-duration) ease-in-out;
+  transition: transform var(--slide-duration) var(--slide-easing, cubic-bezier(0.32, 0, 0.2, 1));
 }
 
 .exhibit-station {
