@@ -153,7 +153,7 @@
 }
 
 .gallery-wall-track.is-animating {
-  transition: transform var(--walk-duration) cubic-bezier(0.38, 0.03, 0.19, 1);
+  transition: transform var(--slide-duration) ease-in-out;
 }
 
 .exhibit-station {

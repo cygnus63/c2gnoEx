@@ -2,8 +2,8 @@
   'use strict';
 
   const reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
-  const WALK_MS = 960;
-  const SETTLE_MS = 540;
+  const SLIDE_MS = 640;
+  const SETTLE_MS = 360;
 
   function hexLuminance(hex) {
     const clean = String(hex || '').replace('#', '');
@@ -18,7 +18,6 @@
   class GalleryController {
     constructor() {
       this.stage = document.getElementById('gallery-stage');
-      this.camera = document.getElementById('gallery-camera');
       this.viewport = document.getElementById('gallery-viewport');
       this.track = document.getElementById('gallery-wall-track');
       this.scrubber = document.getElementById('gallery-scrubber');
@@ -36,7 +35,6 @@
       this.onBackToArchive = null;
       this.onStationChange = null;
       this.drag = null;
-      this.walk = null;
       this.quietTimer = 0;
       this.wheelAccum = 0;
       this.wheelLastTime = 0;
@@ -72,7 +70,6 @@
       this.onReplayEntrance = callbacks && callbacks.onReplayEntrance;
       this.onBackToArchive = callbacks && callbacks.onBackToArchive;
       this.onStationChange = callbacks && callbacks.onStationChange;
-      this.walk?.cancel();
       this.drag = null;
       this.viewport.classList.remove('is-dragging');
       this.wheelAccum = 0;
@@ -506,29 +503,16 @@
       global.GalleryLighting?.resumeBackground(this.activeIndex);
     }
 
-    // The wall, lighting and floor are one surface. Turn slightly toward the
-    // destination during a step, returning to a square-on view for reading.
-    _walkTo(index, previous, immediate) {
-      this.walk?.cancel();
+    _slideTo(index, previous, immediate) {
       const distance = index - previous;
-      const duration = this.drag || !distance ? SETTLE_MS : WALK_MS;
+      const duration = this.drag || !distance ? SETTLE_MS : SLIDE_MS;
       // A guide jump skips the intervening rooms instead of racing through them.
       const animate = !immediate && !reducedMotion.matches && Math.abs(distance) <= 1;
       global.GalleryLighting?.ensureRendered(index);
       if (animate) {
         global.GalleryLighting?.pauseBackground();
         this.stationEls[index].classList.add('is-near');
-        this.track.style.setProperty('--walk-duration', `${duration}ms`);
-        if (distance && !this.drag && this.camera.animate) {
-          const turn = (angle, scale) => ({
-            transform: `perspective(160vw) rotateY(${angle * distance}deg) scale(${scale})`,
-            transformOrigin: '50% 45%',
-            easing: 'ease-in-out'
-          });
-          this.walk = this.camera.animate([
-            turn(0, 1), turn(2.8, 1.025), turn(-1.5, 1.018), turn(0, 1)
-          ], { duration });
-        }
+        this.track.style.setProperty('--slide-duration', `${duration}ms`);
         global.clearTimeout(this.nearTimer);
         this.nearTimer = global.setTimeout(() => this._pruneNearStations(), duration + 80);
       } else {
@@ -536,7 +520,7 @@
       }
 
       this.track.classList.toggle('is-animating', animate);
-      this.track.style.transform = `translate3d(${this._computeCenterOffset(index)}px, 0, 0)`;
+      this.track.style.transform = `translateX(${this._computeCenterOffset(index)}px)`;
     }
 
     goTo(index, options) {
@@ -560,7 +544,7 @@
       }
       this.activeIndex = clamped;
 
-      this._walkTo(clamped, prevIndex, options?.immediate);
+      this._slideTo(clamped, prevIndex, options?.immediate);
       this.stationEls.forEach((el, idx) => {
         el.classList.toggle('is-active', idx === clamped);
         el.inert = idx !== clamped;
@@ -590,7 +574,6 @@
     }
 
     _finishWallSlide() {
-      this.walk?.cancel();
       this.track.getAnimations().forEach((animation) => animation.finish());
       this.track.classList.remove('is-animating');
       this._pruneNearStations();
@@ -666,9 +649,8 @@
 
         const neighbor = this.activeIndex - Math.sign(dx);
         if (this.stationEls[neighbor]) global.GalleryLighting?.ensureRendered(neighbor);
-        drag.dx = dx;
-        const offset = this.stationEls[neighbor] ? dx : 20 * Math.tanh(dx / 100);
-        this.track.style.transform = `translate3d(${drag.origin + offset}px, 0, 0)`;
+        drag.dx = this.stationEls[neighbor] ? dx : 0;
+        this.track.style.transform = `translateX(${drag.origin + drag.dx}px)`;
       });
 
       const finish = (e) => {
