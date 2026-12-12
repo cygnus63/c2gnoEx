@@ -11,6 +11,7 @@
       this.arena = document.getElementById('poster-stack-arena');
       this.counterEl = document.getElementById('archive-counter');
       this.metaPanelEl = document.getElementById('poster-meta-panel');
+      this.metaCopyEl = this.metaPanelEl.querySelector('.poster-meta-copy');
       this.metaTitleEnEl = document.getElementById('meta-title-en');
       this.metaTitleKrEl = document.getElementById('meta-title-kr');
       this.metaBylineEl = document.getElementById('meta-byline');
@@ -274,6 +275,7 @@
       const numStr = global.ViewUtils.pad2(this.activeIndex + 1);
       const totalStr = global.ViewUtils.pad2(this.exhibitions.length);
 
+      this.metaCopyEl.scrollTo({ top: 0, behavior: 'instant' });
       this.counterEl.textContent = `${numStr} / ${totalStr}`;
       this.metaPanelEl.dataset.titleStyle = exh.titleWall.style || '';
       this.metaTitleEnEl.replaceChildren();
