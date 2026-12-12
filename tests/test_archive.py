@@ -136,6 +136,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(self.visitor.get("/exhibitions/" + slug).status_code, 200)
             detail = self.visitor.get("/api/exhibitions/" + slug).json()
             poster_url = item["poster"]["image"]
+            self.assertEqual(item["poster"]["artist"], detail["poster"]["artist"])
             self.assertEqual(detail["poster"]["image"], poster_url)
             poster = self.visitor.get(poster_url)
             self.assertEqual(poster.status_code, 200)

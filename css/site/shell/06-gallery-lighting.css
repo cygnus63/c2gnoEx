@@ -20,6 +20,45 @@
   opacity: 1;
 }
 
+/* One floor plane for the whole walk. The track translates the slab joints
+   under a stationary eye, so they keep their vanishing point during a drag. */
+.gallery-camera,
+#archive-stage > .gallery-floor-band {
+  perspective: var(--floor-focal);
+  perspective-origin: 50% calc(100% - var(--floor-height) - var(--floor-eye));
+}
+
+.gallery-wall-track {
+  transform-style: preserve-3d;
+}
+
+.exhibit-station {
+  /* Keep the multiply/saturation canvases together on a single flat wall. */
+  isolation: isolate;
+}
+
+.gallery-wall-track::after,
+#archive-stage > .gallery-floor-band::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: calc(100% * var(--station-count, 1));
+  height: calc(var(--floor-height) * 3.5);
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--floor-joint) 1px, var(--floor-bevel) 1px 2px, transparent 2px)
+      0 0 / calc(var(--floor-eye) * 0.84) 100%,
+    linear-gradient(var(--floor-joint) 2px, var(--floor-bevel) 2px 4px, transparent 4px)
+      0 calc(var(--floor-height) * 0.86) / 100% 4px no-repeat;
+}
+
+#archive-stage > .gallery-floor-band::after {
+  top: 0;
+}
+
 /* Mesopic desaturation in low-lux zones (Hunt/Purkinje effect, zero blur) */
 .station-art-desat {
   position: absolute;
@@ -121,8 +160,8 @@
   right: 0;
   top: 64%;
   height: 3px;
-  background: var(--track-color);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+  background: linear-gradient(rgb(0 0 0 / 0.26), transparent 60%), var(--track-color);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.17), 0 3px 5px rgb(0 0 0 / 0.09);
 }
 
 .track-spot {
@@ -137,19 +176,23 @@
   left: -1px;
   top: 0;
   width: 2px;
-  height: 6px;
+  height: clamp(6px, 0.9vh, 10px);
   background: var(--track-color);
+  box-shadow: 1px 0 rgb(0 0 0 / 0.25);
 }
 
 /* Lamp head seen from the room, tilted 30° toward the wall */
 .track-spot-head {
   position: absolute;
-  left: -5px;
-  top: 5px;
-  width: 10px;
-  height: 9px;
+  --lamp-width: clamp(10px, 1.6vh, 19px);
+  left: calc(var(--lamp-width) * -0.5);
+  top: clamp(5px, 0.8vh, 9px);
+  width: var(--lamp-width);
+  height: calc(var(--lamp-width) * 1.1);
   border-radius: 2px 2px 4px 4px;
-  background: var(--fixture-color);
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.24), transparent 30%, rgb(0 0 0 / 0.08) 70%, rgb(0 0 0 / 0.34)),
+    var(--fixture-color);
   transform-origin: 50% 0;
   transform: rotate(var(--spot-yaw, 0deg));
   box-shadow:

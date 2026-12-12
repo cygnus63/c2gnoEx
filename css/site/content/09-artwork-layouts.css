@@ -42,60 +42,37 @@
 .layout-diptych {
   --panel-h: min(50vh, 440px);
   --panel-w: min(26vw, 330px, calc(var(--panel-h) * var(--panel-ratio)));
-}
-
-.layout-diptych .artwork-collection {
-  grid-template-columns: repeat(2, var(--panel-w));
-  gap: 24px;
-}
-
-.layout-diptych .artwork-panel {
-  width: var(--panel-w);
-  height: calc(var(--panel-w) / var(--panel-ratio));
+  --columns: 2;
+  --panel-gap: 24px;
 }
 
 .layout-triptych {
   --panel-h: min(44vh, 370px);
   --panel-w: min(19vw, 240px, calc(var(--panel-h) * var(--panel-ratio)));
-}
-
-.layout-triptych .artwork-collection {
-  grid-template-columns: repeat(3, var(--panel-w));
-  gap: 20px;
-}
-
-.layout-triptych .artwork-panel {
-  width: var(--panel-w);
-  height: calc(var(--panel-w) / var(--panel-ratio));
+  --columns: 3;
+  --panel-gap: 20px;
 }
 
 .layout-grid-3x3 {
   --panel-h: min(19.5vh, 174px);
   --panel-w: calc(var(--panel-h) * 4 / 5);
-}
-
-.layout-grid-3x3 .artwork-collection {
-  grid-template-columns: repeat(3, var(--panel-w));
-  gap: 14px;
-}
-
-.layout-grid-3x3 .artwork-panel {
-  width: var(--panel-w);
-  height: var(--panel-h);
+  --columns: 3;
+  --panel-gap: 14px;
 }
 
 .layout-grid-2x4 {
   --panel-w: min(calc(min(27.5vh, 244px) * 3 / 4), calc((100vw - 360px) / 4));
-  --panel-h: calc(var(--panel-w) * 4 / 3);
+  --columns: 4;
+  --panel-gap: 16px;
 }
 
-.layout-grid-2x4 .artwork-collection {
-  grid-template-columns: repeat(4, var(--panel-w));
-  gap: 16px;
+:is(.layout-diptych, .layout-triptych, .layout-grid-3x3, .layout-grid-2x4) .artwork-collection {
+  grid-template-columns: repeat(var(--columns), var(--panel-w));
+  gap: var(--panel-gap);
 }
 
-.layout-grid-2x4 .artwork-panel {
+:is(.layout-diptych, .layout-triptych, .layout-grid-3x3, .layout-grid-2x4) .artwork-panel {
   width: var(--panel-w);
-  height: var(--panel-h);
+  height: calc(var(--panel-w) / var(--panel-ratio));
 }
 

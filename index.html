@@ -90,7 +90,10 @@
         <div class="poster-meta-copy" role="group" aria-label="전시 정보" aria-live="polite" tabindex="0">
           <h1 id="meta-title-en" class="meta-title-en" lang="en"></h1>
           <p id="meta-title-kr" class="meta-title-kr"></p>
-          <p id="meta-byline" class="meta-byline"></p>
+          <p class="meta-byline">
+            <span id="meta-artist"></span>
+            <span id="meta-period"></span>
+          </p>
         </div>
 
         <div class="poster-actions">
@@ -124,23 +127,19 @@
       <div id="gallery-camera" class="gallery-camera">
         <div id="gallery-wall-track" class="gallery-wall-track"></div>
 
-        <div class="gallery-floor-band" aria-hidden="true">
-          <div class="plinth-ledge"></div>
-          <div class="plinth-riser"></div>
-          <div class="floor-surface"></div>
-        </div>
+        <div class="gallery-floor-band" aria-hidden="true"></div>
       </div>
 
       <div id="placard-sharp-layer" class="placard-sharp-layer" role="region" aria-label="작품 설명" tabindex="0" hidden></div>
 
-      <button id="btn-wall-prev" type="button" class="wall-edge-arrow wall-edge-prev" aria-label="이전 벽면">‹</button>
-      <button id="btn-wall-next" type="button" class="wall-edge-arrow wall-edge-next" aria-label="다음 벽면">›</button>
+      <button id="btn-wall-prev" type="button" class="wall-edge-arrow wall-edge-prev" aria-label="이전 벽면"></button>
+      <button id="btn-wall-next" type="button" class="wall-edge-arrow wall-edge-next" aria-label="다음 벽면"></button>
     </div>
 
     <footer class="gallery-hud-bottom">
+      <p id="gallery-wall-status" role="status" aria-atomic="true"></p>
       <nav id="gallery-scrubber" class="gallery-scrubber" aria-label="전시 동선"></nav>
     </footer>
-    <p id="gallery-wall-status" class="visually-hidden" role="status"></p>
     <button id="btn-close-placard" type="button" class="placard-zoom-close-btn" aria-label="설명 닫기" aria-keyshortcuts="Escape" hidden>× ESC</button>
   </section>
 

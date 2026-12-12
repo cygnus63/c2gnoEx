@@ -4,8 +4,13 @@
 
 .placard-zoom-close-btn {
   position: fixed;
-  top: 22px;
-  right: 28px;
+  top: 12px;
+  right: 16px;
+  min-width: 66px;
+  padding: 10px;
+  border-radius: 2px;
+  background: var(--zoom-bg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
   z-index: 80;
   font-family: var(--font-mono);
   font-size: 11px;

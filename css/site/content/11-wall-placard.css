@@ -37,7 +37,25 @@
   overflow: hidden;
 }
 
+/* The paper face follows the printed surface through the zoom. Keep the
+   shared shadow map and edge highlights on the board above it. */
+.wall-label-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--wall-grain-tile, none) repeat;
+  opacity: 0.035;
+}
+
+:is(.wall-label, .placard-sharp-layer)::after {
+  background: linear-gradient(to top, rgb(18 16 12 / 0.25) 0.5px, transparent var(--board-edge, 1.5px));
+}
+
 .placard-sharp-layer {
+  --board-edge: clamp(2px, 0.45vmin, 3.5px);
+  container-type: inline-size;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.16);
   position: absolute;
   z-index: 5;
   overflow: hidden;
@@ -62,9 +80,30 @@
 }
 
 .placard-sharp-layer .wall-label-surface {
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  transform: none;
+  padding: clamp(20px, 5cqw, 32px) clamp(20px, 7cqw, 48px);
+  overflow-wrap: anywhere;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
+.placard-sharp-layer .caption-title {
+  font-size: clamp(22px, 5.1cqw, 34.5px);
+}
+
+.placard-sharp-layer .caption-artist {
+  font-size: clamp(14px, 3cqw, 16.675px);
+}
+
+.placard-sharp-layer .caption-meta-row {
+  font-size: clamp(12.5px, 2.8cqw, 14.95px);
+}
+
+.placard-sharp-layer .caption-description {
+  font-size: clamp(14px, 3cqw, 15.525px);
+}

@@ -171,12 +171,12 @@
   const PRESETS = {
     'warm-gallery': {
       // Surfaces (sRGB albedo)
-      wallAlbedo: '#f6f5f2',
-      floorAlbedo: '#eceae6',
+      wallAlbedo: '#f6f4f0',
+      floorAlbedo: '#beb8ae',
       ceilingAlbedo: '#f7f6f4',
       // Light sources
       ambientLux: 170, // inter-reflected light of a white room + linear LEDs
-      ambientKelvin: 3980,
+      ambientKelvin: 3790,
       spotLux: 295, // gentle museum accent ratio with clearly legible soft wash above each canvas
       textWallLuxScale: 0.36, // curatorial wall-wash on text walls (gentle, zero glare)
       textBeamScale: 1.48, // wide asymmetric-style wall-wash lens for even copy illumination
@@ -202,13 +202,13 @@
       aoCeil: 0.18,
       ceilAmb: 0.88,
       ceilBounce: 0.42,
-      // Floor: polished white epoxy
-      floorR0: 0.06,
-      floorRoughness: 0.045,
+      // Floor: honed limestone
+      floorR0: 0.045,
+      floorRoughness: 0.095,
       floorAmb: 0.68,
       floorBounce: 0.26,
       floorAO: 0.3,
-      reflectGain: 2.3,
+      reflectGain: 1.1,
       // Shadows
       sourceDiamM: 0.075,
       shadowGain: 1.05,
@@ -219,7 +219,7 @@
     },
     'dark-gallery': {
       wallAlbedo: '#27292d',
-      floorAlbedo: '#1a1b1e',
+      floorAlbedo: '#343539',
       ceilingAlbedo: '#131417',
       ambientLux: 7.8,
       ambientKelvin: 4550, // 4000 K room bounce + subtle Purkinje cool shift in shadow
@@ -250,11 +250,11 @@
       ceilBounce: 0.72,
       // Floor: dark polished concrete
       floorR0: 0.045,
-      floorRoughness: 0.085,
+      floorRoughness: 0.11,
       floorAmb: 0.56,
       floorBounce: 0.42,
       floorAO: 0.42,
-      reflectGain: 1.75,
+      reflectGain: 1.05,
       sourceDiamM: 0.065,
       shadowGain: 0.95,
       aoShadow: 0.28,
@@ -781,6 +781,7 @@
       }
       this.viewport = viewport;
       this.getActiveIndex = getActiveIndex || (() => 0);
+      viewport.style.setProperty('--station-count', stationEls.length);
 
       this.records = stationEls.map((el, idx) => this._decorateStation(el, virtualStations[idx], idx));
 
@@ -920,25 +921,25 @@
       const onUpdate = options && typeof options.onUpdate === 'function' ? options.onUpdate : null;
 
       if (!this.archiveRecord || this.archiveRecord.el !== stageEl) {
-        if (this.archiveResizeObserver && this.archiveRecord) {
-          this.archiveResizeObserver.unobserve(this.archiveRecord.el);
-          if (this.archiveRecord.arenaEl) {
-            this.archiveResizeObserver.unobserve(this.archiveRecord.arenaEl);
-          }
-        }
+        this.archiveResizeObserver?.disconnect();
 
         const canvas = createHiddenCanvas('station-light-canvas');
         const ceiling = createCeilingFixtureBar();
+        const floor = document.createElement('div');
+        floor.className = 'gallery-floor-band';
+        floor.setAttribute('aria-hidden', 'true');
 
-        stageEl.prepend(ceiling);
-        stageEl.prepend(canvas);
+        stageEl.prepend(canvas, ceiling, floor);
         stageEl.classList.add('is-lit');
 
         this.archiveRecord = {
           el: stageEl,
           arenaEl,
+          main: stageEl.querySelector('.archive-main'),
+          meta: stageEl.querySelector('.poster-meta-panel'),
           canvas,
           ceiling,
+          floor,
           artStripCanvas: document.createElement('canvas'),
           desatStripCanvas: document.createElement('canvas'),
           singleSpot: true,
@@ -952,6 +953,7 @@
         if (this.archiveResizeObserver) {
           this.archiveResizeObserver.observe(stageEl);
           this.archiveResizeObserver.observe(arenaEl);
+          if (this.archiveRecord.meta) this.archiveResizeObserver.observe(this.archiveRecord.meta);
         }
       } else {
         this.archiveRecord.arenaEl = arenaEl;
@@ -961,6 +963,27 @@
       this.refreshArchive();
     }
 
+    _measureArchiveBounds(rec) {
+      const { el, main, meta } = rec;
+      const W = el.clientWidth;
+      const viewH = el.clientHeight;
+      const style = global.getComputedStyle(el);
+      const scrollable = style.overflowY === 'auto';
+      // scrollHeight includes the old canvas and grain layer. Measure only
+      // the content so the archive can shrink again after device rotation.
+      const totalH = scrollable && main
+        ? Math.max(viewH, main.offsetTop + main.offsetHeight + Math.floor(parseFloat(style.paddingBottom)))
+        : viewH;
+      // Only show the floor when the poster and controls clear its shadow gap.
+      const box = this._measureArchivePosterBox(rec, W, viewH);
+      const metaBox = meta && layoutBoxInStation(meta, el);
+      const contentBottom = Math.max(box.cardY + box.cardH, metaBox ? metaBox.y + metaBox.h : 0);
+      const floorHeight = rec.floor.offsetHeight;
+      const F = !scrollable && contentBottom + floorHeight + 20 <= viewH ? floorHeight : 0;
+      const signature = [W, viewH, totalH, F, box.arenaW, box.cardW, box.cardY, box.cardCount].join(':');
+      return { W, viewH, H: totalH - F, F, box, signature };
+    }
+
     _measureArchivePosterBox(rec, W, viewH) {
       const stageEl = rec.el;
       const arenaEl = rec.arenaEl;
@@ -968,7 +991,7 @@
       const arenaRect = arenaEl.getBoundingClientRect();
       const stageScale = W > 0 ? (stageRect.width / W || 1) : 1;
       const arenaX = (arenaRect.left - stageRect.left) / stageScale;
-      const arenaY = (arenaRect.top - stageRect.top) / stageScale;
+      const arenaY = (arenaRect.top - stageRect.top) / stageScale + stageEl.scrollTop;
 
       const arenaW = arenaEl.clientWidth || W * 0.5;
       const trackEl = arenaEl.querySelector('.poster-track');
@@ -981,7 +1004,7 @@
         ? sampleCard.offsetHeight
         : (cardW * 4) / 3;
       const cardY = sampleCard && sampleCard.offsetHeight > 0
-        ? (sampleCard.getBoundingClientRect().top - stageRect.top) / stageScale
+        ? (sampleCard.getBoundingClientRect().top - stageRect.top) / stageScale + stageEl.scrollTop
         : arenaY + (arenaEl.offsetHeight - cardH) / 2;
       const cardX = arenaX + (arenaW - cardW) / 2;
 
@@ -1003,22 +1026,18 @@
       const prevPreset = this.preset;
       this.preset = P;
 
-      const stageEl = rec.el;
-      const W = stageEl.clientWidth;
-      const viewH = stageEl.clientHeight;
-      const H = Math.max(viewH, stageEl.scrollHeight || viewH);
+      const { W, viewH, H, F, box, signature } = this._measureArchiveBounds(rec);
       if (!W || !viewH) {
         this.preset = prevPreset || P;
         return;
       }
 
+      const { arenaX, cardX, cardY, cardW, cardH, stepPx, hasSidePosters } = box;
+      rec.floor.style.visibility = F ? '' : 'hidden';
       const ceilH = rec.ceiling.offsetHeight;
-      const wallH = Math.max(1, viewH - ceilH);
+      const wallH = Math.max(1, viewH - F - ceilH);
       const pxPerM = wallH / GEOMETRY.wallHeightM;
-      const box = this._measureArchivePosterBox(rec, W, viewH);
-      const { arenaX, arenaW, cardX, cardY, cardW, cardH, stepPx, hasSidePosters, cardCount } = box;
-
-      rec.geo = { W, H, F: 0, ceilH, wallH, pxPerM };
+      rec.geo = { W, H, F, ceilH, wallH, pxPerM };
       rec.panels = [
         {
           x: cardX,
@@ -1063,11 +1082,12 @@
       rec.spots = track.spots;
       rec.allSpots = rec.spots;
 
-      this._renderArchiveSurface(rec, P, { arenaX, arenaW, cardX, cardY, cardW, cardH });
+      this._renderLightField(rec);
+      this._renderArchivePosterStrip(rec, P, box);
       this._renderFixtures(rec);
       this._applyArchivePosterShadow(rec, P);
 
-      this.lastArchiveSize = `${W}x${H}:${arenaW.toFixed(0)}x${cardW.toFixed(0)}:${cardCount}`;
+      this.lastArchiveSize = signature;
       this.preset = prevPreset || P;
 
       if (rec.onUpdate) {
@@ -1082,13 +1102,7 @@
     _onArchiveResize() {
       const rec = this.archiveRecord;
       if (!rec || !rec.el || !rec.arenaEl) return;
-      const stageEl = rec.el;
-      const arenaEl = rec.arenaEl;
-      const cards = arenaEl.querySelectorAll('.poster-card');
-      const sampleCard = cards[0] || null;
-      const cardW = sampleCard ? sampleCard.offsetWidth : 0;
-      const sig = `${stageEl.clientWidth}x${Math.max(stageEl.clientHeight, stageEl.scrollHeight || 0)}:${arenaEl.clientWidth}x${cardW}:${cards.length}`;
-      if (sig === this.lastArchiveSize) return;
+      if (this._measureArchiveBounds(rec).signature === this.lastArchiveSize) return;
       global.clearTimeout(this.archiveResizeTimer);
       this.archiveResizeTimer = global.setTimeout(() => this.refreshArchive(), 80);
     }
@@ -1447,10 +1461,10 @@
       this._runRenderQueue(order, gen);
     }
 
-    _renderStation(rec) {
+    // Both the poster hall and the exhibition use this wall, horizon and floor.
+    _renderLightField(rec) {
       const P = this.preset;
       const g = rec.geo;
-      if (!P || !g) return;
       const { W, H, F, ceilH, wallH, pxPerM } = g;
       const res = Math.min(0.34, 520 / W);
       const cw = Math.max(8, Math.round(W * res));
@@ -1472,18 +1486,35 @@
       const img = new ImageData(cw, dims.rows);
       const out = img.data;
       const floorMetrics = this._renderGlossyFloorRows(dims, spots, wall, out);
+      // Match the CSS slab projection to the exact eye and focal length used
+      // for the reflected light. All stations in a hall share one camera.
+      if (F) {
+        const floorRoot = rec.floor || this.viewport;
+        floorRoot.style.setProperty('--floor-focal', `${floorMetrics.focal}px`);
+        floorRoot.style.setProperty('--floor-eye', `${GEOMETRY.eyeHeightM * pxPerM}px`);
+      }
       this._encodeWallRows(cw, chW, wall, out, P.exposure);
 
       const cv = rec.canvas;
       cv.width = cw;
       cv.height = dims.rows;
-      cv.style.width = `${W}px`;
-      cv.style.height = `${H + chF / Sy}px`;
+      // One pixel of bleed covers fractional cuts between translated stations.
+      cv.style.width = rec === this.archiveRecord ? '100%' : 'calc(100% + 1px)';
+      cv.style.height = `${H + F}px`;
       cv.getContext('2d').putImageData(img, 0, 0);
       cv.classList.add('is-ready');
+
+      return { cw, chW, spots, artData, desatData, vinylData, floorMetrics };
+    }
+
+    _renderStation(rec) {
+      if (!this.preset || !rec.geo) return;
+      const { W, H, F } = rec.geo;
+      const { cw, chW, spots, artData, desatData, vinylData, floorMetrics } =
+        this._renderLightField(rec);
       rec.renderedGen = this.generation;
 
-      const artClipPath = doArt && rec.artCanvas
+      const artClipPath = artData
         ? `path('${rec.panels.map((p) => `M${p.x.toFixed(1)} ${p.y.toFixed(1)}h${p.w.toFixed(1)}v${p.h.toFixed(1)}h${(-p.w).toFixed(1)}Z`).join(' ')}')`
         : '';
       syncClippedOverlayCanvas(rec.artCanvas, artData, cw, chW, W, H, artClipPath);
@@ -1492,13 +1523,13 @@
       if (rec.label) {
         this._applyLabelLighting(rec, spots);
       }
-      if (doVinyl) {
+      if (vinylData) {
         this._applyVinylTextLighting(rec, vinylData, cw, chW, spots);
       }
 
       this._renderFixtures(rec);
       this._renderCanvasShadows(rec, spots);
-      this._buildReflection(rec, { ...floorMetrics, F, doArt, doDesat, artClipPath });
+      this._buildReflection(rec, { ...floorMetrics, F, doDesat: !!desatData, artClipPath });
     }
 
     _computeStationWallBuffers(dims, spots, { doArt, doDesat, doVinyl }) {
@@ -1554,7 +1585,7 @@
           continue;
         }
 
-        const u = (y - ceilH) / wallH;
+        const u = Math.min(1, (y - ceilH) / wallH);
         const Eamb = P.ambientLux * ambientFactor(u, P);
 
         for (let i = 0; i < cw; i += 1) {
@@ -2104,6 +2135,18 @@
       refl.innerHTML = '';
       if (!rec.content || fl.F < 4) return;
 
+      // Most works hang above the visible mirror strip. Avoid duplicating
+      // their images, DOM and full-resolution lighting layers off screen.
+      const { W, H } = rec.geo;
+      const blurPx = Math.max(1.2, P.floorRoughness * fl.F * 0.45);
+      const visibleFrom = H - fl.F - 3 * blurPx;
+      const inStrip = (box) => box && box.y + box.h > visibleFrom;
+      if (rec.panels.length) {
+        if (!rec.panels.some(inStrip) && !inStrip(rec.label)) return;
+      } else if (rec.content.offsetTop + rec.content.offsetHeight <= visibleFrom) {
+        return;
+      }
+
       // Fresnel weight per floor row (strong at grazing angles near the wall).
       const fresnelAt = (rpx) => {
         const tanB = fl.tanB0 + rpx / fl.focal;
@@ -2120,8 +2163,6 @@
       }
       const mask = `linear-gradient(to top, ${stops.join(', ')}, transparent ${fl.F.toFixed(1)}px)`;
 
-      const { W, H } = rec.geo;
-      const blurPx = Math.max(1.2, P.floorRoughness * fl.F * 0.45);
       const layer = document.createElement('div');
       layer.className = 'reflection-layer';
       const clone = rec.content.cloneNode(true);
@@ -2137,7 +2178,7 @@
       if (fl.doDesat && rec.desatCanvas && fl.artClipPath) {
         layer.appendChild(cloneClippedCanvas(rec.desatCanvas, 'station-art-desat', W, H, fl.artClipPath));
       }
-      if (fl.doArt && rec.artCanvas && fl.artClipPath) {
+      if (rec.artCanvas && fl.artClipPath) {
         layer.appendChild(cloneClippedCanvas(rec.artCanvas, 'station-art-light', W, H, fl.artClipPath));
       }
 
@@ -2148,83 +2189,6 @@
     }
 
     /* ---------------- archive poster stage lighting ---------------- */
-
-    _renderArchiveSurface(rec, P, box) {
-      this._renderArchiveWallCanvas(rec, P);
-      this._renderArchivePosterStrip(rec, P, box);
-    }
-
-    _renderArchiveWallCanvas(rec, P) {
-      const { W, H, ceilH, wallH } = rec.geo;
-      const res = Math.min(0.34, 520 / W);
-      const cw = Math.max(8, Math.round(W * res));
-      const chW = Math.max(8, Math.round(H * res));
-      const Sx = cw / W;
-      const Sy = chW / H;
-
-      const spots = rec.spots;
-      const ns = spots.length;
-      const aw = P.albedoW;
-      const ac = P.albedoC;
-      const sc = P.spotCol;
-      const am = P.ambCol;
-      const k = P.exposure;
-      const bounce = computeCeilingBounce(spots, cw, Sx, ceilH + wallH * 0.1);
-
-      const img = new ImageData(cw, chW);
-      const out = img.data;
-
-      for (let j = 0; j < chW; j += 1) {
-        const y = (j + 0.5) / Sy;
-        const rowBase = j * cw;
-
-        if (y < ceilH) {
-          const v = y / Math.max(1, ceilH);
-          const Ea = P.ambientLux * P.ceilAmb * (0.62 + 0.38 * v);
-          const bw = P.ceilBounce * P.albedoWLum * v * v * v;
-          for (let i = 0; i < cw; i += 1) {
-            const Eb = bounce[i] * bw;
-            const L0 = ac[0] * (Ea * am[0] + Eb * sc[0]);
-            const L1 = ac[1] * (Ea * am[1] + Eb * sc[1]);
-            const L2 = ac[2] * (Ea * am[2] + Eb * sc[2]);
-            const q = (rowBase + i) * 4;
-            const d = Math.random() - 0.5;
-            out[q] = tone(L0 * k) + d;
-            out[q + 1] = tone(L1 * k) + d;
-            out[q + 2] = tone(L2 * k) + d;
-            out[q + 3] = 255;
-          }
-          continue;
-        }
-
-        const u = Math.min(1, (y - ceilH) / wallH);
-        const Eamb = P.ambientLux * ambientFactor(u, P);
-
-        for (let i = 0; i < cw; i += 1) {
-          const x = (i + 0.5) / Sx;
-          let Es = 0;
-          for (let s = 0; s < ns; s += 1) Es += wallIrradiance(spots[s], x, y);
-
-          const L0 = aw[0] * (Eamb * am[0] + Es * sc[0]);
-          const L1 = aw[1] * (Eamb * am[1] + Es * sc[1]);
-          const L2 = aw[2] * (Eamb * am[2] + Es * sc[2]);
-          const q = (rowBase + i) * 4;
-          const d = Math.random() - 0.5;
-          out[q] = tone(L0 * k) + d;
-          out[q + 1] = tone(L1 * k) + d;
-          out[q + 2] = tone(L2 * k) + d;
-          out[q + 3] = 255;
-        }
-      }
-
-      const cv = rec.canvas;
-      cv.width = cw;
-      cv.height = chW;
-      cv.style.width = `${W}px`;
-      cv.style.height = `${H}px`;
-      cv.getContext('2d').putImageData(img, 0, 0);
-      cv.classList.add('is-ready');
-    }
 
     _renderArchivePosterStrip(rec, P, box) {
       const { H, ceilH, wallH } = rec.geo;

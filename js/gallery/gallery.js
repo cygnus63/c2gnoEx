@@ -1,6 +1,10 @@
 (function (global) {
   'use strict';
 
+  const reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
+  const WALK_MS = 960;
+  const SETTLE_MS = 540;
+
   function hexLuminance(hex) {
     const clean = String(hex || '').replace('#', '');
     if (clean.length !== 6) return null;
@@ -10,15 +14,11 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  /**
-   * GalleryController — Full-width minimalist gallery stations:
-   *   [0] Giant Title Wall
-   *   [1] Direct-on-Wall Artist's Statement
-   *   [2..N+1] Mixed-layout Photograph Installations + Whisper-Quiet Placard
-   *   [Last] Closing Credits Wall
-   */
+  /** The curator's visible tour determines the order of the wall and its guide. */
   class GalleryController {
     constructor() {
+      this.stage = document.getElementById('gallery-stage');
+      this.camera = document.getElementById('gallery-camera');
       this.viewport = document.getElementById('gallery-viewport');
       this.track = document.getElementById('gallery-wall-track');
       this.scrubber = document.getElementById('gallery-scrubber');
@@ -35,22 +35,12 @@
       this.onReplayEntrance = null;
       this.onBackToArchive = null;
       this.onStationChange = null;
-      this.slideMinIdx = null;
-      this.slideMaxIdx = null;
-
-      this.drag = {
-        active: false,
-        startX: 0,
-        startY: 0,
-        dx: 0,
-        lockedHorizontal: false,
-        startTime: 0,
-        pointerId: null
-      };
-
+      this.drag = null;
+      this.walk = null;
+      this.quietTimer = 0;
       this.wheelAccum = 0;
       this.wheelLastTime = 0;
-      this.wheelLockUntil = 0;
+      this.wheelLocked = false;
       this.nearTimer = 0;
 
       this.placardSizeObserver = global.ResizeObserver && new ResizeObserver((entries) => {
@@ -82,10 +72,13 @@
       this.onReplayEntrance = callbacks && callbacks.onReplayEntrance;
       this.onBackToArchive = callbacks && callbacks.onBackToArchive;
       this.onStationChange = callbacks && callbacks.onStationChange;
-      this.slideMinIdx = null;
-      this.slideMaxIdx = null;
+      this.walk?.cancel();
+      this.drag = null;
+      this.viewport.classList.remove('is-dragging');
+      this.wheelAccum = 0;
+      this.wheelLastTime = 0;
+      this.wheelLocked = false;
       global.clearTimeout(this.nearTimer);
-      this.nearTimer = 0;
 
       this.virtualStations = this._buildVirtualStations(exhibition);
       this.placardSizeObserver?.disconnect();
@@ -138,7 +131,7 @@
 
     _buildVirtualStations(exh) {
       const stations = new Map(exh.stations.map((station) => [station.id, station]));
-      const labels = { title: 'TITLE', statement: '작가의 말', credits: 'CREDITS' };
+      const labels = { title: '전시 입구', statement: '작가의 말', credits: '크레디트' };
       return exh.tour.filter((step) => step.visible).map(({ type, stationId }) => {
         const station = stations.get(stationId);
         const label = station
@@ -287,6 +280,7 @@
       btn.setAttribute('aria-haspopup', 'dialog');
 
       const img = document.createElement('img');
+      img.draggable = false;
       img.src = panel.thumbSrc || panel.src;
       img.alt = panel.title || station.placard.title;
       img.loading = 'eager';
@@ -304,7 +298,7 @@
       btn.appendChild(img);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (this.drag.lockedHorizontal) return;
+        this._finishWallSlide();
         global.PhotoLightbox.open(photos, photos.indexOf(panel), {
           paletteHint: exh.poster.paletteHint,
           styleHint: exh.poster.styleHint,
@@ -326,7 +320,7 @@
       placardBtn.appendChild(global.GalleryPlacard.createSurface(p));
       placardBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (this.drag.lockedHorizontal || global.PlacardZoomController.isOpen) return;
+        if (global.PlacardZoomController.isOpen) return;
         this._finishWallSlide();
         global.PlacardZoomController.open(station, placardBtn, exh);
       });
@@ -461,6 +455,8 @@
     }
 
     _renderScrubber() {
+      delete this.wallStatus.dataset.index;
+      this.wallStatus.replaceChildren();
       this.scrubber.innerHTML = '';
       this.scrubberTicks = [];
 
@@ -468,7 +464,13 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'scrubber-tick';
-        btn.setAttribute('aria-label', `${item.label} 이동`);
+        btn.setAttribute('aria-label', `${idx + 1}. ${item.label} 이동`);
+        btn.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse') this._showLocation(idx);
+        });
+        btn.addEventListener('pointerleave', () => this._showLocation(this.activeIndex));
+        btn.addEventListener('focus', () => this._showLocation(idx));
+        btn.addEventListener('blur', () => this._showLocation(this.activeIndex));
         btn.addEventListener('click', () => this.goTo(idx));
         this.scrubber.appendChild(btn);
         this.scrubberTicks.push(btn);
@@ -481,53 +483,86 @@
       return this.viewport.clientWidth / 2 - (stationEl.offsetLeft + stationEl.offsetWidth / 2);
     }
 
+    _showLocation(index) {
+      const item = this.virtualStations[index];
+      if (!item || this.wallStatus.dataset.index === String(index)) return;
+      this.wallStatus.dataset.index = String(index);
+      const number = document.createElement('span');
+      number.className = 'wall-number';
+      const { pad2 } = global.ViewUtils;
+      number.textContent = `${pad2(index + 1)} / ${pad2(this.virtualStations.length)}`;
+      this.wallStatus.replaceChildren(number, item.label);
+    }
+
+    _updateGuide() {
+      this._showLocation(this.activeIndex);
+      const current = this.scrubberTicks[this.activeIndex];
+      // Scroll just the guide, never the viewport or an embedding preview editor.
+      this.scrubber.scrollLeft = current.offsetLeft + (current.offsetWidth - this.scrubber.clientWidth) / 2;
+    }
+
+    _showControls() {
+      global.clearTimeout(this.quietTimer);
+      this.stage.classList.remove('is-viewing');
+      if (this.virtualStations[this.activeIndex]?.type !== 'artwork') return;
+      this.quietTimer = global.setTimeout(() => {
+        if (this.stage.inert || this.drag || global.PlacardZoomController.isOpen) return;
+        if (this.stage.querySelector('button:focus-visible')) return;
+        if (global.matchMedia('(hover: hover)').matches &&
+            this.stage.querySelector('.gallery-nav button:hover, .gallery-scrubber:hover, .wall-edge-arrow:hover')) return;
+        this.stage.classList.add('is-viewing');
+      }, 3600);
+    }
+
     _pruneNearStations() {
       global.clearTimeout(this.nearTimer);
       this.nearTimer = 0;
-      this.slideMinIdx = null;
-      this.slideMaxIdx = null;
       this.stationEls.forEach((el, idx) => {
         el.classList.toggle('is-near', Math.abs(idx - this.activeIndex) <= 1);
       });
       global.GalleryLighting?.resumeBackground(this.activeIndex);
     }
 
-    _syncNearStations(fromIdx, toIdx, immediate) {
-      global.clearTimeout(this.nearTimer);
-      this.nearTimer = 0;
-      let minIdx;
-      let maxIdx;
-      if (immediate) {
-        this.slideMinIdx = null;
-        this.slideMaxIdx = null;
-        minIdx = toIdx - 1;
-        maxIdx = toIdx + 1;
+    // The wall, lighting and floor are one surface. Turn slightly toward the
+    // destination during a step, returning to a square-on view for reading.
+    _walkTo(index, previous, immediate) {
+      this.walk?.cancel();
+      const distance = index - previous;
+      const duration = this.drag || !distance ? SETTLE_MS : WALK_MS;
+      // A guide jump skips the intervening rooms instead of racing through them.
+      const animate = !immediate && !reducedMotion.matches && Math.abs(distance) <= 1;
+      global.GalleryLighting?.ensureRendered(index);
+      if (animate) {
+        global.GalleryLighting?.pauseBackground();
+        this.stationEls[index].classList.add('is-near');
+        this.track.style.setProperty('--walk-duration', `${duration}ms`);
+        if (distance && !this.drag && this.camera.animate) {
+          const turn = (angle, scale) => ({
+            transform: `perspective(160vw) rotateY(${angle * distance}deg) scale(${scale})`,
+            transformOrigin: '50% 45%',
+            easing: 'ease-in-out'
+          });
+          this.walk = this.camera.animate([
+            turn(0, 1), turn(2.8, 1.025), turn(-1.5, 1.018), turn(0, 1)
+          ], { duration });
+        }
+        global.clearTimeout(this.nearTimer);
+        this.nearTimer = global.setTimeout(() => this._pruneNearStations(), duration + 80);
       } else {
-        this.slideMinIdx = this.slideMinIdx === null
-          ? Math.min(fromIdx, toIdx)
-          : Math.min(this.slideMinIdx, fromIdx, toIdx);
-        this.slideMaxIdx = this.slideMaxIdx === null
-          ? Math.max(fromIdx, toIdx)
-          : Math.max(this.slideMaxIdx, fromIdx, toIdx);
-        minIdx = this.slideMinIdx - 1;
-        maxIdx = this.slideMaxIdx + 1;
+        this._pruneNearStations();
       }
-      this.stationEls.forEach((el, idx) => {
-        const keep = immediate ? Math.abs(idx - toIdx) <= 1 : (idx >= minIdx && idx <= maxIdx);
-        el.classList.toggle('is-near', keep);
-      });
-      if (!immediate) {
-        this.nearTimer = global.setTimeout(() => this._pruneNearStations(), 984);
-      }
+
+      this.track.classList.toggle('is-animating', animate);
+      this.track.style.transform = `translate3d(${this._computeCenterOffset(index)}px, 0, 0)`;
     }
 
     goTo(index, options) {
       const n = this.virtualStations.length;
       if (!n) return;
-      if (global.PlacardZoomController?.isOpen) {
+      const clamped = Math.max(0, Math.min(index, n - 1));
+      if (global.PlacardZoomController?.isOpen && clamped !== this.activeIndex) {
         global.PlacardZoomController.close({ immediate: true });
       }
-      const clamped = Math.max(0, Math.min(index, n - 1));
       const prevIndex = this.activeIndex;
       if (prevIndex !== clamped && this.onStationChange) {
         this.onStationChange();
@@ -542,19 +577,7 @@
       }
       this.activeIndex = clamped;
 
-      const immediate = options && options.immediate;
-      if (!immediate && prevIndex !== clamped) {
-        global.GalleryLighting?.pauseBackground();
-      }
-      global.GalleryLighting?.ensureRendered(clamped);
-      if (immediate) {
-        global.GalleryLighting?.resumeBackground(clamped);
-      }
-      this._syncNearStations(prevIndex, clamped, Boolean(immediate));
-      this.track.classList.toggle('is-animating', !immediate);
-      const offsetX = this._computeCenterOffset(clamped);
-      this.track.style.transform = `translate3d(${offsetX}px, 0px, 0px)`;
-
+      this._walkTo(clamped, prevIndex, options?.immediate);
       this.stationEls.forEach((el, idx) => {
         el.classList.toggle('is-active', idx === clamped);
         el.inert = idx !== clamped;
@@ -567,16 +590,15 @@
           btn.removeAttribute('aria-current');
         }
       });
-      const wallLabel = this.virtualStations[clamped].label;
-      if (this.wallStatus.textContent !== wallLabel) {
-        this.wallStatus.textContent = wallLabel;
-      }
+      this._updateGuide();
+      this._showControls();
 
       this.btnPrev.disabled = clamped === 0;
       this.btnNext.disabled = clamped === n - 1;
     }
 
     step(delta) {
+      if (!this.drag && !this.virtualStations[this.activeIndex + delta]) return;
       this.goTo(this.activeIndex + delta);
     }
 
@@ -585,6 +607,7 @@
     }
 
     _finishWallSlide() {
+      this.walk?.cancel();
       this.track.getAnimations().forEach((animation) => animation.finish());
       this.track.classList.remove('is-animating');
       this._pruneNearStations();
@@ -614,6 +637,9 @@
         }
       });
 
+      for (const event of ['pointermove', 'pointerdown', 'focusin', 'keydown', 'wheel']) {
+        this.stage.addEventListener(event, () => this._showControls(), { passive: true });
+      }
       this._bindPointerDrag();
       this._bindWheelNavigation();
 
@@ -626,96 +652,69 @@
 
     _bindPointerDrag() {
       this.viewport.addEventListener('pointerdown', (e) => {
-        if (global.PlacardZoomController.isOpen || global.PhotoLightbox.isOpen) return;
-        if (e.target.closest('button')) return;
+        if (!e.isPrimary || e.button !== 0 || this.drag || global.PlacardZoomController.isOpen) return;
+        if (e.target.closest('.placard-sharp-layer')) return;
+        if (e.target.closest('button:not(.artwork-panel)')) return;
         this.drag = {
-          active: true,
-          startX: e.clientX,
-          startY: e.clientY,
-          dx: 0,
-          lockedHorizontal: false,
-          startTime: performance.now(),
-          pointerId: e.pointerId
+          pointerId: e.pointerId, x: e.clientX, y: e.clientY, dx: 0,
+          startTime: performance.now(), horizontal: false
         };
-        this.track.classList.remove('is-animating');
-        this.viewport.classList.add('is-dragging');
-        this.viewport.setPointerCapture(e.pointerId);
       });
 
       this.viewport.addEventListener('pointermove', (e) => {
-        if (!this.drag.active || this.drag.pointerId !== e.pointerId) return;
-        const dx = e.clientX - this.drag.startX;
-        const dy = e.clientY - this.drag.startY;
-
-        if (!this.drag.lockedHorizontal) {
-          if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
-            this.drag.lockedHorizontal = true;
-            global.GalleryLighting?.pauseBackground();
-          } else if (Math.abs(dy) > 12) {
-            this.drag.active = false;
-            this.viewport.classList.remove('is-dragging');
-            return;
-          } else {
+        const drag = this.drag;
+        if (drag?.pointerId !== e.pointerId) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (!drag.horizontal) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+          if (Math.abs(dy) > Math.abs(dx)) {
+            this.drag = null;
             return;
           }
+          // Delay capture until the direction is known. A tap still reaches the print.
+          drag.horizontal = true;
+          this.viewport.setPointerCapture(e.pointerId);
+          this._finishWallSlide();
+          this.viewport.classList.add('is-dragging');
+          global.GalleryLighting?.pauseBackground();
+          drag.origin = this._computeCenterOffset(this.activeIndex);
         }
 
-        const neighborIdx = dx < 0 ? this.activeIndex + 1 : dx > 0 ? this.activeIndex - 1 : -1;
-        if (neighborIdx >= 0 && neighborIdx < this.virtualStations.length) {
-          global.GalleryLighting?.ensureRendered(neighborIdx);
-        }
-
-        this.drag.dx = dx;
-        const baseOffset = this._computeCenterOffset(this.activeIndex);
-        let resistedDx = dx;
-        if ((this.activeIndex === 0 && dx > 0) || (this.activeIndex === this.virtualStations.length - 1 && dx < 0)) {
-          resistedDx = dx * 0.25;
-        }
-        this.track.style.transform = `translate3d(${baseOffset + resistedDx}px, 0px, 0px)`;
+        const neighbor = this.activeIndex - Math.sign(dx);
+        if (this.stationEls[neighbor]) global.GalleryLighting?.ensureRendered(neighbor);
+        drag.dx = dx;
+        const offset = this.stationEls[neighbor] ? dx : 20 * Math.tanh(dx / 100);
+        this.track.style.transform = `translate3d(${drag.origin + offset}px, 0, 0)`;
       });
 
-      const finishPointer = (e) => {
-        if (!this.drag.active || this.drag.pointerId !== e.pointerId) return;
-        const dx = this.drag.dx;
-        const dt = Math.max(1, performance.now() - this.drag.startTime);
-        const velocity = Math.abs(dx) / dt;
-        const wasLocked = this.drag.lockedHorizontal;
-
-        this.drag.active = false;
-        this.viewport.classList.remove('is-dragging');
-
-        if (!wasLocked) {
-          this.goTo(this.activeIndex);
-          return;
+      const finish = (e) => {
+        const drag = this.drag;
+        if (drag?.pointerId !== e.pointerId) return;
+        if (drag.horizontal) {
+          this.viewport.classList.remove('is-dragging');
+          const travel = Math.abs(drag.dx);
+          const velocity = travel / Math.max(1, performance.now() - drag.startTime);
+          const threshold = Math.min(140, this.viewport.clientWidth * 0.14);
+          const advance = e.type === 'pointerup' && (travel > threshold || (travel > 32 && velocity > 0.45));
+          this.step(advance ? -Math.sign(drag.dx) : 0);
         }
-
-        const stationWidth = (this.stationEls[this.activeIndex] && this.stationEls[this.activeIndex].offsetWidth) || 800;
-        const threshold = Math.min(140, stationWidth * 0.14);
-
-        if (dx < -threshold || (dx < -32 && velocity > 0.45)) {
-          this.step(1);
-        } else if (dx > threshold || (dx > 32 && velocity > 0.45)) {
-          this.step(-1);
-        } else {
-          this.goTo(this.activeIndex);
-        }
-
-        global.setTimeout(() => {
-          this.drag.lockedHorizontal = false;
-        }, 40);
+        this.drag = null;
       };
-
-      this.viewport.addEventListener('pointerup', finishPointer);
-      this.viewport.addEventListener('pointercancel', finishPointer);
+      global.addEventListener('pointerup', finish);
+      global.addEventListener('pointercancel', finish);
+      this.viewport.addEventListener('lostpointercapture', (e) => {
+        if (e.target === this.viewport) finish(e);
+      });
     }
 
     _bindWheelNavigation() {
       this.viewport.addEventListener(
         'wheel',
         (e) => {
-          if (global.PlacardZoomController.isOpen || global.PhotoLightbox.isOpen) return;
+          if (e.ctrlKey || this.drag || global.PlacardZoomController.isOpen || global.PhotoLightbox.isOpen) return;
 
-          const text = e.target.closest('.station-statement-wall, .wall-label-surface');
+          const text = e.target.closest('.station-statement-wall, .station-title-wall, .station-credit-wall');
           if (text && Math.abs(e.deltaY) > Math.abs(e.deltaX) &&
               text.scrollHeight > text.clientHeight && getComputedStyle(text).overflowY === 'auto') {
             return;
@@ -724,19 +723,23 @@
           e.preventDefault();
 
           const now = performance.now();
-          if (now < this.wheelLockUntil) return;
-
-          const dominantDelta = global.ViewUtils.dominantWheelDelta(e);
-          if (now - this.wheelLastTime > 160) {
+          const idle = now - this.wheelLastTime;
+          this.wheelLastTime = now;
+          // A trackpad flick sends a long tail of decreasing deltas.
+          if (idle >= 160) {
+            this.wheelLocked = false;
             this.wheelAccum = 0;
           }
-          this.wheelLastTime = now;
-          this.wheelAccum += dominantDelta;
+          if (this.wheelLocked) return;
+          const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.viewport.clientHeight : 1;
+          const delta = global.ViewUtils.dominantWheelDelta(e) * unit;
+          if (delta * this.wheelAccum < 0) this.wheelAccum = 0;
+          this.wheelAccum += delta;
 
           if (Math.abs(this.wheelAccum) >= 55) {
             const dir = this.wheelAccum > 0 ? 1 : -1;
             this.wheelAccum = 0;
-            this.wheelLockUntil = now + 420;
+            this.wheelLocked = true;
             this.step(dir);
           }
         },

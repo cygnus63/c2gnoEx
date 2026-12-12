@@ -3,6 +3,7 @@
 
   const galleryStage = document.getElementById('gallery-stage');
   const ZOOM_SETTLE_TIMEOUT_MS = 690;
+  const reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
 
   /** Camera transform for a placard zoom: 2-decimal translate, 5-decimal scale. */
   function cameraZoomTransform(metrics) {
@@ -14,6 +15,13 @@
     el.style.transform = transform;
     void el.offsetWidth;
     el.style.transition = '';
+  }
+
+  // The readable label may be taller than the wall print on a phone.
+  function placardTransform(metrics, x, y, width, height) {
+    const dx = x - metrics.targetLeft;
+    const dy = y - metrics.targetTop;
+    return `translate3d(${dx}px, ${dy}px, 0) scale(${width / metrics.targetW}, ${height / metrics.targetH})`;
   }
 
   function cycleFocus(event, controls) {
@@ -32,11 +40,12 @@
   class PhotoLightboxController {
     constructor() {
       this.root = document.getElementById('photo-lightbox');
-      this.backdrop = document.getElementById('lightbox-backdrop');
+      this.print = this.root.querySelector('.lightbox-canvas-print');
       this.btnClose = document.getElementById('btn-lightbox-close');
       this.btnPrev = document.getElementById('btn-lightbox-prev');
       this.btnNext = document.getElementById('btn-lightbox-next');
       this.imgEl = document.getElementById('lightbox-img');
+      this.caption = this.root.querySelector('.lightbox-caption');
       this.indexEl = document.getElementById('lightbox-index');
       this.titleEl = document.getElementById('lightbox-title');
       this.noteEl = document.getElementById('lightbox-note');
@@ -47,11 +56,20 @@
       this.styleHint = 'coastal';
       this.isOpen = false;
       this.sourceEl = null;
+      this.zoom = null;
 
-      this.backdrop.addEventListener('click', () => this.close());
+      this.root.addEventListener('click', (e) => {
+        if (!e.target.closest('button, .lightbox-canvas-print, .lightbox-caption')) this.close();
+      });
       this.btnClose.addEventListener('click', () => this.close());
       this.btnPrev.addEventListener('click', () => this.step(-1));
       this.btnNext.addEventListener('click', () => this.step(1));
+      if (global.ResizeObserver) {
+        new ResizeObserver(() => {
+          this.caption.tabIndex = this.caption.scrollHeight > this.caption.clientHeight ? 0 : -1;
+        }).observe(this.caption);
+      }
+      this._bindSwipe();
     }
 
     open(panels, startIdx, themeHints) {
@@ -62,11 +80,11 @@
       this.styleHint = (themeHints && themeHints.styleHint) || 'coastal';
       this.sourceEl = themeHints?.sourceEl || document.activeElement;
 
-      this._renderCurrent();
       this.isOpen = true;
       this.root.classList.add('is-open');
       this.root.setAttribute('aria-hidden', 'false');
       this.root.inert = false;
+      this._renderCurrent(true);
       this.btnClose.focus({ preventScroll: true });
       galleryStage.inert = true;
     }
@@ -74,53 +92,121 @@
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
+      this._zoomPrint(true);
       galleryStage.inert = false;
-      this.sourceEl?.focus({ preventScroll: true });
+      this.wallPanel?.focus({ preventScroll: true });
       this.sourceEl = null;
+      this.wallPanel = null;
       this.root.inert = true;
       this.root.classList.remove('is-open');
       this.root.setAttribute('aria-hidden', 'true');
     }
 
     step(delta) {
-      if (this.panels.length < 2) return;
+      if (!this.isOpen || this.panels.length < 2) return;
       const n = this.panels.length;
       this.activeIdx = (this.activeIdx + delta + n) % n;
       this._renderCurrent();
     }
 
-    _renderCurrent() {
+    _bindSwipe() {
+      let start = null;
+      this.print.addEventListener('pointerdown', (e) => {
+        start = e.isPrimary && e.pointerType === 'touch' ? e : null;
+      });
+      this.print.addEventListener('pointercancel', () => { start = null; });
+      this.print.addEventListener('pointerup', (e) => {
+        if (start?.pointerId !== e.pointerId) return;
+        const dx = e.clientX - start.clientX;
+        const dy = e.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) this.step(dx < 0 ? 1 : -1);
+      });
+    }
+
+    _zoomPrint(closing) {
+      if (!this.wallPanel || !this.imgEl.naturalWidth || !this.print.animate || reducedMotion.matches) return;
+      if (closing && this.zoom?.playState === 'running') {
+        this.zoom.effect.updateTiming({ fill: 'backwards' });
+        this.zoom.reverse();
+        return;
+      }
+
+      const wall = this.wallPanel.getBoundingClientRect();
+      const print = this.print.getBoundingClientRect();
+      if (!wall.width || !wall.height || !print.width || !print.height) return;
+      const dx = wall.left - print.left + (wall.width - print.width) / 2;
+      const dy = wall.top - print.top + (wall.height - print.height) / 2;
+      // Reproduce the wall's object-fit: cover crop without stretching the photograph.
+      const scale = Math.max(wall.width / print.width, wall.height / print.height);
+      const cropX = (print.width - wall.width / scale) / 2;
+      const cropY = (print.height - wall.height / scale) / 2;
+      this.zoom = this.print.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${cropY}px ${cropX}px)` },
+        { transform: 'none', clipPath: 'inset(-80px)' }
+      ], {
+        duration: closing ? 320 : 460,
+        direction: closing ? 'reverse' : 'normal',
+        easing: 'cubic-bezier(0.25, 0.72, 0.26, 1)'
+      });
+    }
+
+    _loadPhoto(panel, opening) {
+      const preview = this.wallPanel?.querySelector('img');
+      const thumb = panel.thumbSrc && panel.src && preview?.naturalWidth && preview.currentSrc;
+      const first = new Image();
+      const mount = (img) => {
+        img.id = this.imgEl.id;
+        img.alt = panel.title || '';
+        img.draggable = false;
+        this.imgEl.replaceWith(img);
+        this.imgEl = img;
+      };
+      const ready = (img) => {
+        // A late thumbnail or full-size response must never replace the next work.
+        if (!this.isOpen || this.imgEl !== first) return;
+        if (img !== first) mount(img);
+        img.style.setProperty('--photo-ratio', img.naturalWidth / img.naturalHeight);
+        if (opening) {
+          this._zoomPrint(false);
+          opening = false;
+        }
+      };
+      mount(first);
+      first.addEventListener('load', () => ready(first), { once: true });
+      global.ArtFallback?.attach(first, this.paletteHint, this.styleHint, panel.id);
+      first.src = thumb || panel.src || panel.thumbSrc;
+      if (thumb) {
+        const full = new Image();
+        full.addEventListener('load', () => ready(full), { once: true });
+        full.src = panel.src;
+      }
+    }
+
+    _renderCurrent(opening = false) {
       const panel = this.panels[this.activeIdx];
       if (!panel) return;
 
-      const freshImg = this.imgEl.cloneNode(true);
-      this.imgEl.parentNode.replaceChild(freshImg, this.imgEl);
-      this.imgEl = freshImg;
+      this.zoom?.cancel();
+      this.zoom = null;
+      const prints = this.sourceEl?.closest('.artwork-collection')?.querySelectorAll('button.artwork-panel');
+      this.wallPanel = prints?.[this.activeIdx] || this.sourceEl;
+      this._loadPhoto(panel, opening);
 
-      this.imgEl.src = panel.src || panel.thumbSrc;
-      this.imgEl.alt = panel.title || '';
-      if (global.ArtFallback) {
-        global.ArtFallback.attach(this.imgEl, this.paletteHint, this.styleHint, panel.id);
+      const n = this.panels.length;
+      const neighbors = n > 2 ? [-1, 1] : n === 2 ? [1] : [];
+      for (const offset of neighbors) {
+        const adjacent = this.panels[(this.activeIdx + offset + n) % n];
+        const preload = new Image();
+        preload.src = adjacent.src || adjacent.thumbSrc;
       }
+      this.btnPrev.hidden = n < 2;
+      this.btnNext.hidden = n < 2;
 
-      const hasMulti = this.panels.length > 1;
-      if (hasMulti) {
-        const n = this.panels.length;
-        for (const offset of [-1, 1]) {
-          const adjacent = this.panels[(this.activeIdx + offset + n) % n];
-          const adjSrc = adjacent?.src || adjacent?.thumbSrc;
-          if (adjSrc) {
-            const preload = new Image();
-            preload.src = adjSrc;
-          }
-        }
-      }
-      this.btnPrev.hidden = !hasMulti;
-      this.btnNext.hidden = !hasMulti;
-
-      this.indexEl.textContent = `${panel.indexLabel || global.ViewUtils.pad2(this.activeIdx + 1)} / ${global.ViewUtils.pad2(this.panels.length)}`;
+      this.indexEl.textContent = `${panel.indexLabel || global.ViewUtils.pad2(this.activeIdx + 1)} / ${global.ViewUtils.pad2(n)}`;
       this.titleEl.textContent = panel.title || '';
       this.noteEl.textContent = panel.note || panel.dimensions || '';
+      this.caption.scrollTop = 0;
     }
   }
 
@@ -167,7 +253,7 @@
         if (this.isOpen && this.sourceEl) {
           global.requestAnimationFrame(() => {
             if (this.isOpen && this.sourceEl) {
-              this._applyZoomTransform({ immediate: true });
+              this._resizeZoom();
             }
           });
         }
@@ -191,15 +277,9 @@
 
       this._syncSharpLayer(sourceLabelEl, metrics, { resetContent: true });
 
-      const startDx = startRect.left - vpRect.left - metrics.targetLeft;
-      const startDy = startRect.top - vpRect.top - metrics.targetTop;
-      const startScale = startRect.width / Math.max(1, metrics.targetW);
       this.sharpLayer.classList.remove('is-zoom-animating');
-      this.sharpLayer.hidden = false;
-      snapTransform(
-        this.sharpLayer,
-        `translate3d(${startDx.toFixed(2)}px, ${startDy.toFixed(2)}px, 0) scale(${startScale.toFixed(6)})`
-      );
+      snapTransform(this.sharpLayer, placardTransform(metrics,
+        startRect.left - vpRect.left, startRect.top - vpRect.top, startRect.width, startRect.height));
 
       this.galleryStage.classList.add('is-placard-zoomed');
       this.galleryViewport.classList.add('is-placard-zoomed');
@@ -226,13 +306,17 @@
       this.sharpLayer.classList.add('is-zoom-animating');
       this.camera.style.transform = cameraZoomTransform(metrics);
       this.sharpLayer.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-      this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
+      if (reducedMotion.matches) this._onTransformSettled();
+      else this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
 
       this.sharpLayer.focus({ preventScroll: true });
     }
 
     close({ immediate = false } = {}) {
-      if (!this.isOpen) return;
+      if (!this.isOpen) {
+        if (immediate && !this.sharpLayer.hidden) this._onTransformSettled();
+        return;
+      }
       this.isOpen = false;
 
       const source = this.sourceEl;
@@ -258,7 +342,7 @@
       global.clearTimeout(this.animTimer);
       this.animTimer = 0;
 
-      if (immediate || !metrics) {
+      if (immediate || reducedMotion.matches || !metrics) {
         this.camera.classList.remove('is-zoom-animating');
         snapTransform(this.camera, '');
         this.sharpLayer.classList.remove('is-zoom-animating');
@@ -269,12 +353,9 @@
         this.camera.classList.add('is-zoom-animating');
         this.sharpLayer.classList.add('is-zoom-animating');
 
-        const endDx = metrics.box.x - metrics.targetLeft;
-        const endDy = metrics.box.y - metrics.targetTop;
-        const endScale = metrics.box.w / Math.max(1, metrics.targetW);
+        const { x, y, w, h } = metrics.box;
         this.camera.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-        this.sharpLayer.style.transform =
-          `translate3d(${endDx.toFixed(2)}px, ${endDy.toFixed(2)}px, 0) scale(${endScale.toFixed(6)})`;
+        this.sharpLayer.style.transform = placardTransform(metrics, x, y, w, h);
         this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
       }
 
@@ -304,24 +385,25 @@
     }
 
     _handleScrollKey(e, surface) {
+      const behavior = reducedMotion.matches ? 'instant' : 'smooth';
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        surface.scrollBy({ top: 48, behavior: 'smooth' });
+        surface.scrollBy({ top: 48, behavior });
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        surface.scrollBy({ top: -48, behavior: 'smooth' });
+        surface.scrollBy({ top: -48, behavior });
       } else if (e.key === 'PageDown') {
         e.preventDefault();
-        surface.scrollBy({ top: surface.clientHeight * 0.85, behavior: 'smooth' });
+        surface.scrollBy({ top: surface.clientHeight * 0.85, behavior });
       } else if (e.key === 'PageUp') {
         e.preventDefault();
-        surface.scrollBy({ top: -surface.clientHeight * 0.85, behavior: 'smooth' });
+        surface.scrollBy({ top: -surface.clientHeight * 0.85, behavior });
       } else if (e.key === 'Home') {
         e.preventDefault();
-        surface.scrollTo({ top: 0, behavior: 'smooth' });
+        surface.scrollTo({ top: 0, behavior });
       } else if (e.key === 'End') {
         e.preventDefault();
-        surface.scrollTo({ top: surface.scrollHeight, behavior: 'smooth' });
+        surface.scrollTo({ top: surface.scrollHeight, behavior });
       }
     }
 
@@ -346,13 +428,11 @@
       const maxW = Math.min(680, vpW * 0.88);
       const maxH = Math.min(540, vpH * 0.82);
       const scale = Math.max(1, Math.min(maxW / box.w, maxH / box.h));
-      const targetW = box.w * scale;
-      const targetH = box.h * scale;
+      const tx = (vpW - box.w * scale) / 2 - box.x * scale;
+      const ty = (vpH - box.h * scale) / 2 - box.y * scale;
+      const targetW = Math.max(box.w * scale, Math.min(maxW, 360));
       const targetLeft = (vpW - targetW) / 2;
-      const targetTop = (vpH - targetH) / 2;
-      const tx = targetLeft - box.x * scale;
-      const ty = targetTop - box.y * scale;
-      return { box, scale, tx, ty, targetLeft, targetTop, targetW, targetH };
+      return { box, scale, tx, ty, targetLeft, targetW, maxH, vpH };
     }
 
     _syncSharpLayer(labelEl, metrics, { resetContent = false } = {}) {
@@ -363,41 +443,30 @@
         else this.sharpLayer.style.removeProperty(prop);
       });
 
-      this.sharpLayer.style.left = `${metrics.targetLeft.toFixed(2)}px`;
-      this.sharpLayer.style.top = `${metrics.targetTop.toFixed(2)}px`;
-      this.sharpLayer.style.width = `${metrics.targetW.toFixed(2)}px`;
-      this.sharpLayer.style.height = `${metrics.targetH.toFixed(2)}px`;
-
       if (resetContent) {
-        const srcSurface = labelEl.querySelector(':scope > .wall-label-surface');
-        if (srcSurface) {
-          const clone = srcSurface.cloneNode(true);
-          clone.scrollTop = 0;
-          this.sharpLayer.replaceChildren(clone);
-        } else {
-          this.sharpLayer.replaceChildren();
-        }
+        const label = labelEl.querySelector(':scope > .wall-label-surface').cloneNode(true);
+        label.removeAttribute('style');
+        this.sharpLayer.replaceChildren(label);
       }
 
-      const clone = this.sharpLayer.querySelector(':scope > .wall-label-surface');
-      if (!clone) return;
-
-      const designW = parseFloat(clone.style.width) || 680;
-      const surfaceScale = metrics.targetW / designW;
-      if (Math.abs(surfaceScale - 1) < 0.005) {
-        clone.style.transform = 'none';
-        clone.style.width = `${metrics.targetW.toFixed(2)}px`;
-        clone.style.height = `${metrics.targetH.toFixed(2)}px`;
-      } else {
-        clone.style.transform = `scale(${surfaceScale.toFixed(6)})`;
-        clone.style.width = `${designW.toFixed(2)}px`;
-        clone.style.height = `${(metrics.targetH / surfaceScale).toFixed(2)}px`;
-      }
-      clone.style.minHeight = '0px';
-      clone.style.maxHeight = 'none';
+      // Reflow the text at screen resolution. Only the wall copy uses a scaled
+      // 680px design surface, otherwise phone-size body text would be ~8px.
+      this.sharpLayer.hidden = false;
+      this.sharpLayer.style.width = `${metrics.targetW}px`;
+      const surface = this.sharpLayer.firstElementChild;
+      surface.style.height = 'auto';
+      const boardHeight = metrics.box.h * metrics.scale;
+      metrics.targetH = Math.min(metrics.maxH, Math.max(boardHeight, surface.scrollHeight));
+      // Keep the top edge aligned when a portrait label grows below its print.
+      metrics.ty -= (metrics.targetH - boardHeight) / 2;
+      metrics.targetTop = (metrics.vpH - metrics.targetH) / 2;
+      this.sharpLayer.style.left = `${metrics.targetLeft}px`;
+      this.sharpLayer.style.top = `${metrics.targetTop}px`;
+      this.sharpLayer.style.height = `${metrics.targetH}px`;
+      surface.style.height = '100%';
     }
 
-    _applyZoomTransform({ immediate = false } = {}) {
+    _resizeZoom() {
       if (!this.sourceEl) return;
       const metrics = this._computeZoomMetrics(this.sourceEl);
       if (!metrics) return;
@@ -408,20 +477,10 @@
       global.clearTimeout(this.animTimer);
       this.animTimer = 0;
 
-      const cameraTransform = cameraZoomTransform(metrics);
-
-      if (immediate) {
-        this.camera.classList.remove('is-zoom-animating');
-        this.sharpLayer.classList.remove('is-zoom-animating');
-        snapTransform(this.camera, cameraTransform);
-        this.sharpLayer.style.transform = 'none';
-      } else {
-        this.camera.classList.add('is-zoom-animating');
-        this.sharpLayer.classList.add('is-zoom-animating');
-        this.camera.style.transform = cameraTransform;
-        this.sharpLayer.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-        this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
-      }
+      this.camera.classList.remove('is-zoom-animating');
+      this.sharpLayer.classList.remove('is-zoom-animating');
+      snapTransform(this.camera, cameraZoomTransform(metrics));
+      this.sharpLayer.style.transform = 'none';
     }
 
     _resetClosedLayer() {

@@ -13,7 +13,8 @@
       this.metaPanelEl = document.getElementById('poster-meta-panel');
       this.metaTitleEnEl = document.getElementById('meta-title-en');
       this.metaTitleKrEl = document.getElementById('meta-title-kr');
-      this.metaBylineEl = document.getElementById('meta-byline');
+      this.metaArtistEl = document.getElementById('meta-artist');
+      this.metaPeriodEl = document.getElementById('meta-period');
 
       this.btnEnter = document.getElementById('btn-enter-exhibition');
       this.btnPrev = document.getElementById('btn-poster-prev');
@@ -185,10 +186,7 @@
       this.cards.forEach((card, t) => {
         const effective = (t - this.trackIndex) + dragRatio;
         const dist = Math.abs(effective);
-        const blur =
-          dist <= 1
-            ? dist * 1.6
-            : 1.6 + Math.min(dist - 1, 1) * 1.6;
+        const blur = Math.min(1, dist) * 0.85 + Math.max(0, dist - 1) * 1.55;
         const opacity =
           dist <= 1
             ? 1 - dist * (1 - sideOpacity)
@@ -279,7 +277,8 @@
       this.metaTitleEnEl.replaceChildren();
       global.ViewUtils.appendTitleLines(this.metaTitleEnEl, exh.titleWall.lines, 'exhibition-title-line');
       this.metaTitleKrEl.textContent = exh.titleWall.koreanTitle;
-      this.metaBylineEl.textContent = exh.poster.period;
+      this.metaArtistEl.textContent = exh.poster.artist || '';
+      this.metaPeriodEl.textContent = exh.poster.period;
     }
 
     _step(delta) {

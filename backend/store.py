@@ -166,7 +166,8 @@ def summary(row):
     title = row.document["titleWall"]
     return {
         "id": row.id, "slug": row.slug, "order": row.sort_order,
-        "poster": {"image": image_url(poster["mediaId"], "poster"), "period": poster["period"],
+        "poster": {"image": image_url(poster["mediaId"], "poster"),
+                   "artist": poster["artist"], "period": poster["period"],
                    "styleHint": poster["styleHint"], "paletteHint": poster["paletteHint"]},
         "titleWall": {key: title[key] for key in ("style", "lines", "koreanTitle")},
     }

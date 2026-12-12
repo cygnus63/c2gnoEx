@@ -1,23 +1,25 @@
-/* ==========================================================================
-   ARCHIVE AND GALLERY TRANSITION
-   ========================================================================== */
-
-#archive-stage.is-transitioning {
+#archive-stage:is(.is-transitioning, .is-exit-target) {
   visibility: visible;
   pointer-events: none;
   z-index: 20;
   transition: none;
   transform-origin: 50% 48%;
-  will-change: transform, opacity;
 }
 
-#archive-stage.is-exit-target {
-  opacity: 0;
-  visibility: visible;
-  pointer-events: none;
-  z-index: 20;
+#gallery-stage:is(.is-entering, .is-leaving) .gallery-viewport {
+  background: linear-gradient(#acaaa7, #cac9c7 24%, #c5c1ba 60%, #aba59e);
+}
+
+html[data-theme='dark-gallery'] #gallery-stage:is(.is-entering, .is-leaving) .gallery-viewport {
+  background: #08090b;
+}
+
+#gallery-stage:is(.is-entering, .is-leaving) .exhibit-station:not(.is-active) {
+  visibility: hidden;
+}
+
+#gallery-stage:is(.is-entering, .is-leaving) .gallery-camera {
+  transform-origin: 50% 100%;
   transition: none;
-  transform-origin: 50% 48%;
-  will-change: transform, opacity;
 }
 
