@@ -345,15 +345,10 @@
     font-size: 13px;
   }
 
-  .btn-theme-toggle {
-    width: 96px;
-    font-size: 12px;
-  }
-
-  .theme-toggle-icon,
-  .theme-toggle-icon svg {
-    width: 14px;
-    height: 14px;
+  .theme-switch {
+    --theme-switch-w: 38px;
+    --theme-switch-h: 20px;
+    font-size: 11.5px;
   }
 
   .archive-main {

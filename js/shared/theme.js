@@ -29,8 +29,6 @@
     button.setAttribute('aria-pressed', String(isDark));
     button.setAttribute('aria-label', label);
     button.title = label;
-    const text = button.querySelector('.theme-toggle-label');
-    if (text) text.textContent = isDark ? 'Light' : 'Dark';
   }
 
   function onPreferenceChange(update) {

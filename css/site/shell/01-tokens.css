@@ -31,7 +31,7 @@
   --ceiling-h: clamp(26px, 4.4vh, 42px);
   --topbar-offset-block: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px));
   --topbar-offset-inline: clamp(24px, 5vw, 64px);
-  --topbar-control-height: 24px;
+  --topbar-control-height: 30px;
   --ceiling-junction: rgba(26, 25, 23, 0.07);
   --ceiling-led-opacity: 1;
   --track-color: #dcdad5;

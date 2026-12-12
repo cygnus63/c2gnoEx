@@ -38,7 +38,7 @@
   transition: color 0.32s ease;
 }
 
-.archive-topbar :is(button.archive-brand, .btn-theme-toggle) {
+.archive-topbar :is(button.archive-brand, .theme-switch) {
   min-block-size: var(--topbar-control-height);
 }
 

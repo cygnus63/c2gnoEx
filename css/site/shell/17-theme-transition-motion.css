@@ -78,3 +78,17 @@ html[data-theme-switching]::view-transition-new(root) {
     transition: none !important;
   }
 }
+
+/* Keep the archive theme switch live during the root crossfade so its knob motion stays visible.
+   In the gallery it stays in the root snapshot: a named element would escape the HUD's fade. */
+html[data-theme-switching] body.view-archive .theme-switch {
+  view-transition-name: theme-switch;
+}
+
+html[data-theme-switching]::view-transition-old(theme-switch) {
+  display: none;
+}
+
+html[data-theme-switching]::view-transition-new(theme-switch) {
+  animation: none;
+}
