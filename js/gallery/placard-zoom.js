@@ -2,18 +2,11 @@
   'use strict';
 
   const galleryStage = document.getElementById('gallery-stage');
-  const ZOOM_SETTLE_TIMEOUT_MS = 690;
+  const IDENTITY_TRANSFORM = zoomTransform(0, 0, 1);
+  const LIGHT_PROPERTIES = ['--label-light-tl', '--label-light-mid', '--label-light-br', '--label-shadow-map'];
 
-  /** Camera transform for a placard zoom: 2-decimal translate, 5-decimal scale. */
-  function cameraZoomTransform(metrics) {
-    return `translate3d(${metrics.tx.toFixed(2)}px, ${metrics.ty.toFixed(2)}px, 0) scale(${metrics.scale.toFixed(5)})`;
-  }
-
-  function snapTransform(el, transform) {
-    el.style.transition = 'none';
-    el.style.transform = transform;
-    void el.offsetWidth;
-    el.style.transition = '';
+  function zoomTransform(x, y, scale) {
+    return `translate(${x}px, ${y}px) scale(${scale})`;
   }
 
   function cycleFocus(event, controls) {
@@ -125,8 +118,8 @@
   }
 
   /**
-   * PlacardZoomController — Smoothly zooms the gallery camera directly onto the
-   * wall-mounted placard while rendering a pixel-locked native-DPI surface over it.
+   * The wall-mounted placard stays in the lit scene during the camera move.
+   * A screen-sized reading surface registers with it and appears at the end.
    */
   class PlacardZoomController {
     constructor() {
@@ -135,16 +128,21 @@
       this.camera = document.getElementById('gallery-camera');
       this.sharpLayer = document.getElementById('placard-sharp-layer');
       this.btnClose = document.getElementById('btn-close-placard');
-      this.galleryHud = document.getElementById('gallery-hud');
-      this.galleryHudBottom = document.querySelector('.gallery-hud-bottom');
-      this.btnWallPrev = document.getElementById('btn-wall-prev');
-      this.btnWallNext = document.getElementById('btn-wall-next');
+      this.inertTargets = [
+        document.getElementById('gallery-wall-track'),
+        document.getElementById('gallery-hud'),
+        document.querySelector('.gallery-hud-bottom'),
+        document.getElementById('btn-wall-prev'),
+        document.getElementById('btn-wall-next')
+      ];
 
       this.isOpen = false;
       this.sourceEl = null;
       this.zoomMetrics = null;
-      this.inertTargets = [];
-      this.animTimer = 0;
+      this.motion = null;
+      this.reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
+      this.layoutObserver = global.ResizeObserver && new ResizeObserver(() => this.syncLayout());
+      this.lightObserver = new MutationObserver(() => this._syncLighting());
 
       this.btnClose.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -153,132 +151,70 @@
 
       this.galleryViewport.addEventListener('click', (e) => {
         if (!this.isOpen) return;
-        if (this.sharpLayer && this.sharpLayer.contains(e.target)) return;
-        if (this.sourceEl && this.sourceEl.contains(e.target)) return;
+        if (this.sharpLayer.contains(e.target)) return;
         this.close();
       });
-
-      this.camera.addEventListener('transitionend', (e) => {
-        if (e.target !== this.camera || e.propertyName !== 'transform') return;
-        this._onTransformSettled();
-      });
-
-      global.addEventListener('resize', () => {
-        if (this.isOpen && this.sourceEl) {
-          global.requestAnimationFrame(() => {
-            if (this.isOpen && this.sourceEl) {
-              this._applyZoomTransform({ immediate: true });
-            }
-          });
-        }
+      this.reducedMotion.addEventListener('change', () => {
+        if (this.sourceEl && this.reducedMotion.matches) this._finishMotion();
       });
     }
 
-    open(_station, sourceLabelEl, _exhibition) {
-      if (!sourceLabelEl || this.isOpen) return;
+    open(labelEl) {
+      if (!labelEl || this.isOpen) return;
+      if (this.sourceEl && this.sourceEl !== labelEl) this._finishMotion();
 
-      const vpRect = this.galleryViewport.getBoundingClientRect();
-      const startRect = sourceLabelEl.getBoundingClientRect();
-      const metrics = this._computeZoomMetrics(sourceLabelEl);
-      if (!metrics) return;
+      // Reopening the same placard during its return reverses both live transitions.
+      if (!this.sourceEl) {
+        const surface = labelEl.querySelector(':scope > .wall-label-surface');
+        const metrics = surface && this._computeZoomMetrics(labelEl);
+        if (!metrics) return;
 
-      this.sourceEl = sourceLabelEl;
-      this.zoomMetrics = metrics;
-      this.isOpen = true;
+        this.sourceEl = labelEl;
+        this.zoomMetrics = metrics;
+        const clone = surface.cloneNode(true);
+        clone.removeAttribute('style');
+        this.sharpLayer.replaceChildren(clone);
+        this._syncSharpLayer(metrics);
+        this._syncLighting();
+        this.lightObserver.observe(labelEl, { attributes: true, attributeFilter: ['style'] });
 
-      const surface = sourceLabelEl.querySelector(':scope > .wall-label-surface');
-      if (surface) surface.scrollTop = 0;
+        // Both transitions need explicit matching endpoints for a synchronized reversal.
+        this.camera.style.transform = IDENTITY_TRANSFORM;
+        this.sharpLayer.style.transform = metrics.returnTransform;
+        this.sharpLayer.hidden = false;
+        // Commit the wall-sized starting pose before setting the open pose.
+        void this.sharpLayer.offsetWidth;
+        this.layoutObserver?.observe(this.galleryViewport);
+        this.layoutObserver?.observe(labelEl);
+      }
 
-      this._syncSharpLayer(sourceLabelEl, metrics, { resetContent: true });
-
-      const startDx = startRect.left - vpRect.left - metrics.targetLeft;
-      const startDy = startRect.top - vpRect.top - metrics.targetTop;
-      const startScale = startRect.width / Math.max(1, metrics.targetW);
-      this.sharpLayer.classList.remove('is-zoom-animating');
-      this.sharpLayer.hidden = false;
-      snapTransform(
-        this.sharpLayer,
-        `translate3d(${startDx.toFixed(2)}px, ${startDy.toFixed(2)}px, 0) scale(${startScale.toFixed(6)})`
-      );
-
-      this.galleryStage.classList.add('is-placard-zoomed');
-      this.galleryViewport.classList.add('is-placard-zoomed');
-      sourceLabelEl.classList.add('is-zoom-target');
-      sourceLabelEl.setAttribute('aria-expanded', 'true');
-      this.btnClose.hidden = false;
-
-      const collection = sourceLabelEl
-        .closest('.station-artwork-stage')
-        ?.querySelector(':scope > .artwork-collection');
-      this.inertTargets = [
-        this.galleryHud,
-        this.galleryHudBottom,
-        this.btnWallPrev,
-        this.btnWallNext,
-        collection
-      ].filter(Boolean);
-      this.inertTargets.forEach((el) => {
-        el.inert = true;
-      });
-
-      global.clearTimeout(this.animTimer);
-      this.camera.classList.add('is-zoom-animating');
-      this.sharpLayer.classList.add('is-zoom-animating');
-      this.camera.style.transform = cameraZoomTransform(metrics);
-      this.sharpLayer.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-      this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
-
+      this._setOpen(true);
+      this._move();
       this.sharpLayer.focus({ preventScroll: true });
     }
 
     close({ immediate = false } = {}) {
-      if (!this.isOpen) return;
-      this.isOpen = false;
-
-      const source = this.sourceEl;
-      const metrics = this.zoomMetrics || (source ? this._computeZoomMetrics(source) : null);
-      this.sourceEl = null;
-
-      this.galleryStage.classList.remove('is-placard-zoomed');
-      this.galleryViewport.classList.remove('is-placard-zoomed');
-      this.btnClose.hidden = true;
-
-      this.inertTargets.forEach((el) => {
-        el.inert = false;
-      });
-      this.inertTargets = [];
-
-      if (source) {
-        source.classList.remove('is-zoom-target');
-        source.setAttribute('aria-expanded', 'false');
-        const surface = source.querySelector(':scope > .wall-label-surface');
-        if (surface) surface.scrollTop = 0;
+      if (!this.sourceEl) return;
+      if (!this.isOpen) {
+        if (immediate) this._finishMotion();
+        return;
       }
 
-      global.clearTimeout(this.animTimer);
-      this.animTimer = 0;
+      this._setOpen(false);
+      this.sourceEl.focus({ preventScroll: true });
+      if (immediate) this._finishMotion();
+      else this._move();
+    }
 
-      if (immediate || !metrics) {
-        this.camera.classList.remove('is-zoom-animating');
-        snapTransform(this.camera, '');
-        this.sharpLayer.classList.remove('is-zoom-animating');
-        this._resetClosedLayer();
-      } else {
-        snapTransform(this.sharpLayer, 'translate3d(0px, 0px, 0) scale(1)');
-
-        this.camera.classList.add('is-zoom-animating');
-        this.sharpLayer.classList.add('is-zoom-animating');
-
-        const endDx = metrics.box.x - metrics.targetLeft;
-        const endDy = metrics.box.y - metrics.targetTop;
-        const endScale = metrics.box.w / Math.max(1, metrics.targetW);
-        this.camera.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-        this.sharpLayer.style.transform =
-          `translate3d(${endDx.toFixed(2)}px, ${endDy.toFixed(2)}px, 0) scale(${endScale.toFixed(6)})`;
-        this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
-      }
-
-      source?.focus({ preventScroll: true });
+    _setOpen(isOpen) {
+      this.isOpen = isOpen;
+      this.galleryStage.classList.toggle('is-placard-zoomed', isOpen);
+      this.galleryViewport.classList.toggle('is-placard-zoomed', isOpen);
+      this.sourceEl.setAttribute('aria-expanded', String(isOpen));
+      this.btnClose.hidden = !isOpen;
+      this.sharpLayer.inert = !isOpen;
+      this.inertTargets.forEach((el) => { el.inert = isOpen; });
+      if (!isOpen) this.sharpLayer.classList.remove('is-reading');
     }
 
     handleKeydown(e) {
@@ -304,24 +240,25 @@
     }
 
     _handleScrollKey(e, surface) {
+      const behavior = this.reducedMotion.matches ? 'instant' : 'smooth';
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        surface.scrollBy({ top: 48, behavior: 'smooth' });
+        surface.scrollBy({ top: 48, behavior });
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        surface.scrollBy({ top: -48, behavior: 'smooth' });
+        surface.scrollBy({ top: -48, behavior });
       } else if (e.key === 'PageDown') {
         e.preventDefault();
-        surface.scrollBy({ top: surface.clientHeight * 0.85, behavior: 'smooth' });
+        surface.scrollBy({ top: surface.clientHeight * 0.85, behavior });
       } else if (e.key === 'PageUp') {
         e.preventDefault();
-        surface.scrollBy({ top: -surface.clientHeight * 0.85, behavior: 'smooth' });
+        surface.scrollBy({ top: -surface.clientHeight * 0.85, behavior });
       } else if (e.key === 'Home') {
         e.preventDefault();
-        surface.scrollTo({ top: 0, behavior: 'smooth' });
+        surface.scrollTo({ top: 0, behavior });
       } else if (e.key === 'End') {
         e.preventDefault();
-        surface.scrollTo({ top: surface.scrollHeight, behavior: 'smooth' });
+        surface.scrollTo({ top: surface.scrollHeight, behavior });
       }
     }
 
@@ -344,104 +281,93 @@
       if (!vpW || !vpH || !box.w || !box.h) return null;
 
       const maxW = Math.min(680, vpW * 0.88);
-      const maxH = Math.min(540, vpH * 0.82);
-      const scale = Math.max(1, Math.min(maxW / box.w, maxH / box.h));
+      // Leave room above the reading surface for the close control in landscape.
+      const maxH = Math.min(540, vpH * 0.82, Math.max(vpH / 2, vpH - 112));
+      const scale = Math.min(maxW / box.w, maxH / box.h);
       const targetW = box.w * scale;
       const targetH = box.h * scale;
       const targetLeft = (vpW - targetW) / 2;
       const targetTop = (vpH - targetH) / 2;
       const tx = targetLeft - box.x * scale;
       const ty = targetTop - box.y * scale;
-      return { box, scale, tx, ty, targetLeft, targetTop, targetW, targetH };
+      return {
+        box, targetLeft, targetTop, targetW, targetH,
+        openTransform: zoomTransform(tx, ty, scale),
+        returnTransform: zoomTransform(box.x - targetLeft, box.y - targetTop, 1 / scale)
+      };
     }
 
-    _syncSharpLayer(labelEl, metrics, { resetContent = false } = {}) {
-      const cs = global.getComputedStyle(labelEl);
-      ['--label-light-tl', '--label-light-mid', '--label-light-br', '--label-shadow-map'].forEach((prop) => {
-        const val = cs.getPropertyValue(prop).trim();
-        if (val) this.sharpLayer.style.setProperty(prop, val);
-        else this.sharpLayer.style.removeProperty(prop);
-      });
+    _syncSharpLayer(metrics) {
+      const { style } = this.sharpLayer;
+      style.left = `${metrics.targetLeft}px`;
+      style.top = `${metrics.targetTop}px`;
+      style.width = `${metrics.targetW}px`;
+      style.height = `${metrics.targetH}px`;
 
-      this.sharpLayer.style.left = `${metrics.targetLeft.toFixed(2)}px`;
-      this.sharpLayer.style.top = `${metrics.targetTop.toFixed(2)}px`;
-      this.sharpLayer.style.width = `${metrics.targetW.toFixed(2)}px`;
-      this.sharpLayer.style.height = `${metrics.targetH.toFixed(2)}px`;
-
-      if (resetContent) {
-        const srcSurface = labelEl.querySelector(':scope > .wall-label-surface');
-        if (srcSurface) {
-          const clone = srcSurface.cloneNode(true);
-          clone.scrollTop = 0;
-          this.sharpLayer.replaceChildren(clone);
-        } else {
-          this.sharpLayer.replaceChildren();
-        }
-      }
-
-      const clone = this.sharpLayer.querySelector(':scope > .wall-label-surface');
-      if (!clone) return;
-
-      const designW = parseFloat(clone.style.width) || 680;
+      const surface = this.sourceEl.querySelector(':scope > .wall-label-surface');
+      const designW = parseFloat(surface.style.width) || surface.offsetWidth;
       const surfaceScale = metrics.targetW / designW;
-      if (Math.abs(surfaceScale - 1) < 0.005) {
-        clone.style.transform = 'none';
-        clone.style.width = `${metrics.targetW.toFixed(2)}px`;
-        clone.style.height = `${metrics.targetH.toFixed(2)}px`;
-      } else {
-        clone.style.transform = `scale(${surfaceScale.toFixed(6)})`;
-        clone.style.width = `${designW.toFixed(2)}px`;
-        clone.style.height = `${(metrics.targetH / surfaceScale).toFixed(2)}px`;
-      }
-      clone.style.minHeight = '0px';
-      clone.style.maxHeight = 'none';
+      style.setProperty('--reading-surface-width', `${designW}px`);
+      style.setProperty('--reading-surface-height', `${metrics.targetH / surfaceScale}px`);
+      style.setProperty('--reading-surface-transform', surfaceScale === 1 ? 'none' : `scale(${surfaceScale})`);
     }
 
-    _applyZoomTransform({ immediate = false } = {}) {
+    _syncLighting() {
+      // The lighting renderer updates these values after the responsive layout.
+      for (const property of LIGHT_PROPERTIES) {
+        this.sharpLayer.style.setProperty(property, this.sourceEl.style.getPropertyValue(property));
+      }
+    }
+
+    syncLayout() {
       if (!this.sourceEl) return;
       const metrics = this._computeZoomMetrics(this.sourceEl);
       if (!metrics) return;
+      const previous = this.zoomMetrics;
+      const changed = ['x', 'y', 'w', 'h'].some((key) => Math.abs(metrics.box[key] - previous.box[key]) > 0.05)
+        || ['targetLeft', 'targetTop', 'targetW', 'targetH'].some((key) => Math.abs(metrics[key] - previous[key]) > 0.05);
+      if (!changed) return;
+
       this.zoomMetrics = metrics;
+      this._syncSharpLayer(metrics);
+      this._finishMotion();
+    }
 
-      this._syncSharpLayer(this.sourceEl, metrics, { resetContent: false });
+    _move() {
+      this.camera.classList.add('is-zoom-animating');
+      this.sharpLayer.classList.add('is-zoom-animating');
+      this.camera.style.transform = this.isOpen ? this.zoomMetrics.openTransform : IDENTITY_TRANSFORM;
+      this.sharpLayer.style.transform = this.isOpen ? IDENTITY_TRANSFORM : this.zoomMetrics.returnTransform;
 
-      global.clearTimeout(this.animTimer);
-      this.animTimer = 0;
-
-      const cameraTransform = cameraZoomTransform(metrics);
-
-      if (immediate) {
-        this.camera.classList.remove('is-zoom-animating');
-        this.sharpLayer.classList.remove('is-zoom-animating');
-        snapTransform(this.camera, cameraTransform);
-        this.sharpLayer.style.transform = 'none';
-      } else {
-        this.camera.classList.add('is-zoom-animating');
-        this.sharpLayer.classList.add('is-zoom-animating');
-        this.camera.style.transform = cameraTransform;
-        this.sharpLayer.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-        this.animTimer = global.setTimeout(() => this._onTransformSettled(), ZOOM_SETTLE_TIMEOUT_MS);
+      const motion = this.camera.getAnimations().find((animation) => animation.transitionProperty === 'transform');
+      this.motion = motion;
+      if (!motion) {
+        this._finishMotion();
+        return;
       }
+
+      motion.finished.then(() => {
+        if (this.motion === motion) this._finishMotion();
+      }, () => {});
     }
 
-    _resetClosedLayer() {
-      this.sharpLayer.hidden = true;
-      this.sharpLayer.style.transform = '';
-      this.sharpLayer.style.removeProperty('--label-shadow-map');
-      this.sharpLayer.replaceChildren();
-      this.zoomMetrics = null;
-    }
-
-    _onTransformSettled() {
-      global.clearTimeout(this.animTimer);
-      this.animTimer = 0;
+    _finishMotion() {
+      this.motion = null;
       this.camera.classList.remove('is-zoom-animating');
       this.sharpLayer.classList.remove('is-zoom-animating');
       if (this.isOpen) {
-        this.sharpLayer.style.transform = 'none';
+        this.camera.style.transform = this.zoomMetrics.openTransform;
+        this.sharpLayer.style.transform = IDENTITY_TRANSFORM;
+        this.sharpLayer.classList.add('is-reading');
       } else {
+        this.lightObserver.disconnect();
+        this.layoutObserver?.disconnect();
         this.camera.style.transform = '';
-        this._resetClosedLayer();
+        this.sharpLayer.hidden = true;
+        this.sharpLayer.removeAttribute('style');
+        this.sharpLayer.replaceChildren();
+        this.sourceEl = null;
+        this.zoomMetrics = null;
       }
     }
   }

@@ -63,6 +63,7 @@
           const wall = target.querySelector(':scope > .layout-positioned');
           if (wall) this._fitPositionedWall(wall);
         });
+        global.PlacardZoomController.syncLayout();
       });
       this.layoutViewport = global.matchMedia(global.GalleryLayout.mobileQuery);
       this.compactViewport = global.matchMedia(global.GalleryLayout.compactQuery);
@@ -72,6 +73,7 @@
           if (wall) this._positionArtwork(wall, station);
         });
         this._syncAllPlacards();
+        global.PlacardZoomController.syncLayout();
         if (global.GalleryLighting) global.GalleryLighting.refresh();
       });
       this._bindEvents();
@@ -262,7 +264,7 @@
       stage.appendChild(collection);
 
       if (station.placardVisible !== false) {
-        const placardBtn = this._createPlacardButton(station, exh);
+        const placardBtn = this._createPlacardButton(station);
         stage.appendChild(placardBtn);
         this.placardSizeObserver?.observe(placardBtn);
       }
@@ -314,13 +316,14 @@
       return btn;
     }
 
-    _createPlacardButton(station, exh) {
+    _createPlacardButton(station) {
       const p = station.placard || {};
       const placardBtn = document.createElement('button');
       placardBtn.type = 'button';
       placardBtn.className = 'wall-label';
       placardBtn.dataset.layoutKey = global.GalleryLayout.PLACARD;
       placardBtn.setAttribute('aria-label', `${p.title || '작품'} 설명 확대`);
+      placardBtn.setAttribute('aria-controls', 'placard-sharp-layer');
       placardBtn.setAttribute('aria-expanded', 'false');
 
       placardBtn.appendChild(global.GalleryPlacard.createSurface(p));
@@ -328,7 +331,7 @@
         e.stopPropagation();
         if (this.drag.lockedHorizontal || global.PlacardZoomController.isOpen) return;
         this._finishWallSlide();
-        global.PlacardZoomController.open(station, placardBtn, exh);
+        global.PlacardZoomController.open(placardBtn);
       });
       return placardBtn;
     }
@@ -524,11 +527,9 @@
     goTo(index, options) {
       const n = this.virtualStations.length;
       if (!n) return;
-      if (global.PlacardZoomController?.isOpen) {
-        global.PlacardZoomController.close({ immediate: true });
-      }
       const clamped = Math.max(0, Math.min(index, n - 1));
       const prevIndex = this.activeIndex;
+      if (prevIndex !== clamped) global.PlacardZoomController.close({ immediate: true });
       if (prevIndex !== clamped && this.onStationChange) {
         this.onStationChange();
       }
@@ -598,7 +599,7 @@
       const labelEl = stationEl.querySelector(':scope > .station-artwork-stage > .wall-label');
       if (labelEl) {
         this._finishWallSlide();
-        global.PlacardZoomController.open(current.station, labelEl, current.exh);
+        global.PlacardZoomController.open(labelEl);
       }
     }
 
@@ -620,6 +621,8 @@
       global.addEventListener('resize', () => {
         if (this.virtualStations.length) {
           this.goTo(this.activeIndex, { immediate: true });
+          // The track's offset can change after the zoom's resize observer has run.
+          global.PlacardZoomController.syncLayout();
         }
       });
     }
