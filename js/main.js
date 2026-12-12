@@ -246,9 +246,13 @@
   }
 
   function cycleDialogFocus(event, dialog) {
+    // Controls still waiting to fade in must not take focus while invisible.
     const controls = Array.from(
       dialog.querySelectorAll('button:not([hidden]):not(:disabled), [tabindex="0"]')
-    );
+    ).filter((control) => {
+      const style = getComputedStyle(control);
+      return style.visibility === 'visible' && style.opacity !== '0';
+    });
     const index = controls.indexOf(document.activeElement);
     const nextIndex = index === -1
       ? (event.shiftKey ? controls.length - 1 : 0)

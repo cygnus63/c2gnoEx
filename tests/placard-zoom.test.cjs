@@ -18,7 +18,7 @@ let browser;
 before(async () => { browser = await { chromium, webkit }[engine].launch(); });
 after(async () => { await browser?.close(); });
 
-async function openArtworkWall(t, options, theme = 'warm-gallery') {
+async function openArtworkWall(t, options, theme = 'warm-gallery', { wall: wallIdx = 2, previewPatch = '' } = {}) {
   const page = await browser.newPage(options);
   const errors = [];
   page.setDefaultTimeout(8000);
@@ -36,7 +36,7 @@ async function openArtworkWall(t, options, theme = 'warm-gallery') {
       const note = '작품 설명과 촬영 당시의 빛에 대한 기록입니다. '.repeat(100);
       return route.fulfill({
         contentType: 'text/javascript',
-        body: `${script}\nwindow.ARCHIVE_PREVIEW[0].stations[0].placard.curatorialNote = ${JSON.stringify(note)};`
+        body: `${script}\nwindow.ARCHIVE_PREVIEW[0].stations[0].placard.curatorialNote = ${JSON.stringify(note)};\n${previewPatch}`
       });
     }
     if (url.pathname === '/') return route.fulfill({ path: resolve(root, 'index.html') });
@@ -50,7 +50,7 @@ async function openArtworkWall(t, options, theme = 'warm-gallery') {
   if (options.hasTouch) await enter.tap();
   else await enter.click();
   await page.locator('body.view-gallery').waitFor();
-  const wall = page.locator('.scrubber-tick').nth(2);
+  const wall = page.locator('.scrubber-tick').nth(wallIdx);
   if (options.hasTouch) await wall.tap();
   else await wall.click();
   await page.waitForFunction(() => !document.querySelector('#gallery-wall-track').getAnimations().length);
@@ -225,5 +225,176 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.locator('#photo-lightbox.is-open').waitFor();
     await page.keyboard.press('Escape');
     assert.ok(await photo.evaluate(el => el === document.activeElement));
+  });
+}
+
+const photoSelector = '#gallery-wall-track > .exhibit-station.is-active > .station-artwork-stage > .artwork-collection > .artwork-panel';
+const lightboxSelector = '#photo-lightbox';
+
+// Lightbox photos get a unique URL (so the wall's decoded copy cannot answer) whose response is held back.
+async function slowLightboxPhotos(page, delay) {
+  await page.route(/[?&]slow=/, async (route) => {
+    await new Promise(done => setTimeout(done, delay));
+    const { pathname } = new URL(route.request().url());
+    await route.fulfill({ path: resolve(root, pathname.slice(1)) }).catch(() => {});
+  });
+  await page.evaluate(() => {
+    const NativeImage = window.Image;
+    const { get, set } = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    window.Image = function SlowImage() {
+      const img = new NativeImage();
+      Object.defineProperty(img, 'src', {
+        get() { return get.call(this); },
+        set(value) { set.call(this, `${value}?slow=${Math.random()}`); }
+      });
+      return img;
+    };
+  });
+}
+
+function lightboxState(page) {
+  return page.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    const look = (el) => {
+      const style = getComputedStyle(el);
+      return { opacity: Number(style.opacity), visibility: style.visibility };
+    };
+    const prev = document.getElementById('btn-lightbox-prev');
+    const { x, y, width, height } = prev.getBoundingClientRect();
+    const caption = root.querySelector('.lightbox-caption');
+    return {
+      arriving: root.classList.contains('is-arriving'),
+      open: root.classList.contains('is-open'),
+      active: document.activeElement.id || document.activeElement.className,
+      activeLook: look(document.activeElement),
+      index: document.getElementById('lightbox-index').textContent,
+      caption: look(caption),
+      captionTabIndex: caption.tabIndex,
+      prev: look(prev),
+      prevHit: !prev.hidden && document.elementFromPoint(x + width / 2, y + height / 2) === prev,
+      prevHidden: prev.hidden
+    };
+  }, lightboxSelector);
+}
+
+function assertFocusVisible(state) {
+  assert.ok(state.activeLook.visibility === 'visible' && state.activeLook.opacity > 0, JSON.stringify(state));
+}
+
+const longCaption = `window.ARCHIVE_PREVIEW[0].stations[1].panels.forEach((panel) => {
+  panel.note = ${JSON.stringify('정오의 빛이 모래 위에 남긴 그림자와 수면의 반사를 기록한 긴 작품 설명입니다. '.repeat(30))};
+});`;
+
+test('slow first photo keeps hidden lightbox controls out of focus and clicks', async (t) => {
+  const page = await openArtworkWall(t, { viewport: { width: 1280, height: 800 } }, 'warm-gallery', { wall: 3, previewPatch: longCaption });
+  await slowLightboxPhotos(page, 1500);
+  const photo = page.locator(photoSelector).nth(4);
+  await photo.click();
+  await page.locator(`${lightboxSelector}.is-open`).waitFor();
+  // The long caption overflows, so it becomes a scroll stop even while the photo is still on its way.
+  await page.waitForFunction(() => document.querySelector('.lightbox-caption').tabIndex === 0);
+
+  let state = await lightboxState(page);
+  assert.ok(state.arriving, JSON.stringify(state));
+  assert.equal(state.active, 'btn-lightbox-close');
+  assert.equal(state.prev.opacity, 0);
+  assert.equal(state.caption.opacity, 0);
+  assert.equal(state.prevHit, false, 'an invisible arrow must not receive clicks');
+
+  for (const key of ['Tab', 'Shift+Tab', 'Tab']) {
+    await page.keyboard.press(key);
+    state = await lightboxState(page);
+    assert.equal(state.active, 'btn-lightbox-close', `${key}: ${JSON.stringify(state)}`);
+  }
+  assert.equal(state.index, '05 / 09');
+
+  // Past the 700ms fallback the work appears in place even though the response is still pending.
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('btn-lightbox-prev')).opacity === '1');
+  state = await lightboxState(page);
+  assert.ok(!state.arriving && state.prevHit && state.caption.opacity === 1, JSON.stringify(state));
+  await page.keyboard.press('Shift+Tab');
+  state = await lightboxState(page);
+  assert.equal(state.active, 'btn-lightbox-next');
+  await page.keyboard.press('Shift+Tab');
+  state = await lightboxState(page);
+  assert.equal(state.active, 'lightbox-caption');
+  assertFocusVisible(state);
+  await page.keyboard.press('Shift+Tab');
+  state = await lightboxState(page);
+  assert.equal(state.active, 'btn-lightbox-prev');
+  assertFocusVisible(state);
+  await page.keyboard.press('Enter');
+  assert.equal((await lightboxState(page)).index, '04 / 09');
+  await page.keyboard.press('ArrowRight');
+  assert.equal((await lightboxState(page)).index, '05 / 09');
+
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator(photoSelector).nth(4).evaluate(el => el === document.activeElement));
+  // Late responses for the closed lightbox must not reopen or re-hide anything.
+  await page.waitForTimeout(1600);
+  state = await lightboxState(page);
+  assert.ok(!state.open && !state.arriving, JSON.stringify(state));
+});
+
+test('arrow keys still switch works while a slow first photo arrives', async (t) => {
+  const page = await openArtworkWall(t, { viewport: { width: 1280, height: 800 } }, 'warm-gallery', { wall: 3 });
+  await slowLightboxPhotos(page, 1500);
+  await page.locator(photoSelector).nth(4).click();
+  await page.locator(`${lightboxSelector}.is-open`).waitFor();
+  // The arrow shortcut still works mid-arrival and shows the chosen work in place.
+  await page.keyboard.press('ArrowLeft');
+  const state = await lightboxState(page);
+  assert.ok(!state.arriving && state.index === '04 / 09', JSON.stringify(state));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.lightbox-caption')).opacity === '1');
+});
+
+for (const [label, wall, previewPatch, index] of [
+  ['a series', 3, longCaption, '05 / 09'],
+  ['a single work', 2, '', null]
+]) {
+  test(`reduced motion shows the caption of ${label} before a slow photo arrives`, async (t) => {
+    const page = await openArtworkWall(t, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, 'warm-gallery', { wall, previewPatch });
+    await slowLightboxPhotos(page, 1500);
+    const photo = page.locator(photoSelector).nth(index ? 4 : 0);
+    await photo.click();
+    let state = await lightboxState(page);
+    assert.ok(state.open && state.arriving, JSON.stringify(state));
+    assert.deepEqual(state.caption, { opacity: 1, visibility: 'visible' });
+    assert.equal(await page.locator('.lightbox-canvas-print').evaluate(el => getComputedStyle(el).opacity), '0');
+
+    if (index) {
+      assert.equal(state.index, index);
+      assert.deepEqual(state.prev, { opacity: 1, visibility: 'visible' });
+      assert.ok(state.prevHit, JSON.stringify(state));
+      await page.waitForFunction(() => document.querySelector('.lightbox-caption').tabIndex === 0);
+      await page.keyboard.press('Shift+Tab');
+      assert.equal((await lightboxState(page)).active, 'btn-lightbox-next');
+      await page.keyboard.press('Shift+Tab');
+      state = await lightboxState(page);
+      assert.equal(state.active, 'lightbox-caption');
+      assertFocusVisible(state);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Enter');
+      state = await lightboxState(page);
+      assert.equal(state.active, 'btn-lightbox-prev');
+      assert.equal(state.index, '04 / 09');
+      assert.equal(state.caption.opacity, 1);
+    } else {
+      assert.ok(state.prevHidden);
+      await page.keyboard.press('Tab');
+      state = await lightboxState(page);
+      assert.equal(state.active, 'btn-lightbox-close');
+      // The slow photo itself still appears once it arrives.
+      await page.waitForFunction(() => !document.querySelector('#photo-lightbox').classList.contains('is-arriving'));
+      assert.equal(await page.locator('.lightbox-canvas-print').evaluate(el => getComputedStyle(el).opacity), '1');
+    }
+
+    await page.keyboard.press('Escape');
+    // Focus returns to the wall print of the work that was showing when the lightbox closed.
+    const shown = page.locator(photoSelector).nth(index ? 3 : 0);
+    assert.ok(await shown.evaluate(el => el === document.activeElement));
+    await page.waitForTimeout(1600);
+    state = await lightboxState(page);
+    assert.ok(!state.open && !state.arriving, JSON.stringify(state));
   });
 }
