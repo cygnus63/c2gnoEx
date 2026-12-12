@@ -12,17 +12,9 @@
   box-shadow: 0 1px 1.5px rgb(15 14 12 / 0.28);
 }
 
-.wall-label.is-zoom-target {
-  cursor: default;
-}
-
 .wall-label:focus-visible {
   outline: 1.5px solid var(--text-primary);
   outline-offset: 3px;
-}
-
-.wall-label.is-zoom-target:focus-visible {
-  outline-offset: 1px;
 }
 
 .wall-label-surface {
@@ -45,7 +37,12 @@
   cursor: default;
   user-select: text;
   transform-origin: 0 0;
-  transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.placard-sharp-layer.is-reading {
+  opacity: 1;
 }
 
 .placard-sharp-layer[hidden] {
@@ -53,6 +50,7 @@
 }
 
 .placard-sharp-layer.is-zoom-animating {
+  transition: transform var(--placard-zoom-motion), opacity 120ms ease-out;
   will-change: transform;
 }
 
@@ -62,6 +60,12 @@
 }
 
 .placard-sharp-layer .wall-label-surface {
+  width: var(--reading-surface-width);
+  height: var(--reading-surface-height);
+  min-height: 0;
+  max-height: none;
+  transform: var(--reading-surface-transform);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

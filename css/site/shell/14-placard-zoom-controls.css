@@ -4,14 +4,17 @@
 
 .placard-zoom-close-btn {
   position: fixed;
-  top: 22px;
-  right: 28px;
+  top: 8px;
+  right: 14px;
   z-index: 80;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--lightbox-control);
-  transition: color 0.2s ease, opacity 0.25s ease;
+  transition: color 0.2s ease;
 }
 
 .placard-zoom-close-btn[hidden] {

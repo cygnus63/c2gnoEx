@@ -136,10 +136,10 @@
   width: 100%;
   height: 100%;
   transform-origin: 0 0;
-  transition: transform var(--placard-zoom-duration) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gallery-camera.is-zoom-animating {
+  transition: transform var(--placard-zoom-motion);
   will-change: transform;
 }
 
@@ -149,10 +149,6 @@
 
 .gallery-viewport.is-placard-zoomed .gallery-wall-track {
   will-change: auto;
-}
-
-.gallery-viewport.is-placard-zoomed .artwork-collection {
-  pointer-events: none;
 }
 
 #gallery-stage.is-placard-zoomed :is(.gallery-hud-top, .gallery-hud-bottom, .wall-edge-arrow) {

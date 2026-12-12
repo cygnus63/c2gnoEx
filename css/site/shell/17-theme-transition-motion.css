@@ -72,11 +72,14 @@ html[data-theme-switching]::view-transition-new(root) {
   .poster-track,
   .poster-card,
   .gallery-wall-track,
-  .gallery-camera,
-  .placard-sharp-layer,
   .gallery-hud-top,
   .gallery-hud-bottom {
     transition-duration: 0.01ms !important;
+  }
+
+  .gallery-camera,
+  .placard-sharp-layer {
+    transition: none !important;
   }
 }
 

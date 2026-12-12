@@ -5,7 +5,7 @@
 
 :root {
   --poster-slide-duration: 760ms;
-  --placard-zoom-duration: 600ms;
+  --placard-zoom-motion: 500ms cubic-bezier(0.28, 0.6, 0.28, 1);
 
   /* Warm Gallery Theme (Reference Photo 2 & 3) */
   --grain-opacity: 0.042;
