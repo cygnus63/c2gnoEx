@@ -67,7 +67,8 @@
       this.sourceEl = themeHints?.sourceEl || document.activeElement;
 
       this.isOpen = true;
-      this.root.classList.add('is-open');
+      // Keep the print hidden until it can lift off the wall, so it never flashes at full size first.
+      this.root.classList.add('is-open', 'is-arriving');
       this.root.setAttribute('aria-hidden', 'false');
       this.root.inert = false;
       this._renderCurrent(true);
@@ -83,8 +84,9 @@
       this.wallPanel?.focus({ preventScroll: true });
       this.sourceEl = null;
       this.wallPanel = null;
+      clearTimeout(this.arrivalTimer);
       this.root.inert = true;
-      this.root.classList.remove('is-open');
+      this.root.classList.remove('is-open', 'is-arriving');
       this.root.setAttribute('aria-hidden', 'true');
     }
 
@@ -131,9 +133,9 @@
         { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${cropY}px ${cropX}px)` },
         { transform: 'none', clipPath: 'inset(-80px)' }
       ], {
-        duration: closing ? 320 : 460,
+        duration: closing ? 360 : 620,
         direction: closing ? 'reverse' : 'normal',
-        easing: 'cubic-bezier(0.25, 0.72, 0.26, 1)'
+        easing: 'cubic-bezier(0.25, 0, 0.32, 1)'
       });
     }
 
@@ -148,6 +150,11 @@
         this.imgEl.replaceWith(img);
         this.imgEl = img;
       };
+      const arrive = () => {
+        clearTimeout(this.arrivalTimer);
+        opening = false;
+        this.root.classList.remove('is-arriving');
+      };
       const ready = (img) => {
         // A late thumbnail or full-size response must never replace the next work.
         if (!this.isOpen || this.imgEl !== first) return;
@@ -155,9 +162,13 @@
         img.style.setProperty('--photo-ratio', img.naturalWidth / img.naturalHeight);
         if (opening) {
           this._zoomPrint(false);
-          opening = false;
+          arrive();
         }
       };
+      clearTimeout(this.arrivalTimer);
+      // A slow photo appears in place rather than jumping back to the wall later.
+      if (opening) this.arrivalTimer = setTimeout(arrive, 700);
+      else this.root.classList.remove('is-arriving');
       mount(first);
       first.addEventListener('load', () => ready(first), { once: true });
       global.ArtFallback?.attach(first, this.paletteHint, this.styleHint, panel.id);

@@ -319,8 +319,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .photo-lightbox,
-  .photo-lightbox.is-open {
+  .photo-lightbox.is-open,
+  .lightbox-canvas-print,
+  .lightbox-caption,
+  .lightbox-nav-btn {
     transition: none;
+  }
+
+  /* Without the lift-off there is nothing to wait for; only the photo waits for its pixels. */
+  .photo-lightbox.is-arriving .lightbox-caption,
+  .photo-lightbox.is-arriving .lightbox-nav-btn {
+    opacity: 1;
+    visibility: inherit;
   }
 }
 
