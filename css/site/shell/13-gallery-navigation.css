@@ -1,3 +1,45 @@
+.gallery-hud-top {
+  inset: var(--topbar-offset-block) var(--topbar-offset-inline) auto;
+}
+
+/* Wall-toned scrims keep the HUD legible over prints and fade with it. */
+:is(.gallery-hud-top, .gallery-hud-bottom)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.gallery-hud-top::before {
+  inset: calc(-1 * var(--topbar-offset-block)) calc(-1 * var(--topbar-offset-inline)) auto;
+  height: calc(var(--topbar-offset-block) + var(--topbar-control-height) + clamp(36px, 6vh, 64px));
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--wall-base) 82%, transparent) 0%,
+    color-mix(in srgb, var(--wall-base) 58%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.gallery-hud-bottom::before {
+  inset: clamp(-48px, -6vh, -24px) 0 0;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--wall-base) 78%, transparent) 0%,
+    color-mix(in srgb, var(--wall-base) 52%, transparent) 50%,
+    transparent 100%
+  );
+}
+
+/* The quieter archive topbar tone falls below AA contrast on the light wall. */
+.gallery-nav .archive-brand {
+  font-size: inherit;
+  color: var(--theme-toggle-text);
+  transition: color 0.2s ease;
+}
+
+.gallery-nav .archive-brand:hover {
+  color: var(--text-primary);
+}
+
 /* Exhibition wayfinding sits on the floor, clear of the prints. */
 .wall-edge-arrow {
   position: absolute;

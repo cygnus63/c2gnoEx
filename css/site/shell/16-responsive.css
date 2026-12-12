@@ -219,10 +219,6 @@
     padding-block: 6px;
   }
 
-  .gallery-hud-top {
-    inset: calc(var(--ceiling-h) + 3px) 16px auto;
-  }
-
   .scrubber-tick {
     width: 26px;
   }
@@ -325,8 +321,14 @@
 }
 
 @media (568px <= width <= 1032px) and (orientation: landscape) {
+  :root {
+    --topbar-offset-block: calc(var(--ceiling-h) + clamp(10px, 1.6svh, 18px));
+    --topbar-offset-inline: 4vw;
+    --topbar-control-height: 32px;
+  }
+
   #archive-stage {
-    padding: calc(var(--ceiling-h) + clamp(10px, 1.6svh, 18px)) 4vw clamp(18px, 3.5svh, 28px);
+    padding-bottom: clamp(18px, 3.5svh, 28px);
   }
 
   .archive-topbar {
@@ -335,7 +337,6 @@
 
   .btn-theme-toggle {
     width: 96px;
-    min-height: 32px;
     font-size: 12px;
   }
 

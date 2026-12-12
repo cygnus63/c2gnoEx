@@ -450,6 +450,7 @@
 
     if (preview) {
       btnBackArchive.textContent = '← 미리보기 닫기';
+      btnBackArchive.setAttribute('aria-label', '미리보기 닫기');
       if (preview[2] === 'draft') openDraftPreview();
       else openPreview();
     } else {
