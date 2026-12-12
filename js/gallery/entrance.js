@@ -122,9 +122,9 @@
 
       const START_SCALE = 0.64;
       const D0 = 1 / START_SCALE;
-      const DURATION_MS = 929;
-      const ARCHIVE_FADE_MS = 364;
-      const REPLAY_FADE_MS = 300;
+      const DURATION_MS = 1400;
+      const ARCHIVE_FADE_MS = 546;
+      const REPLAY_FADE_MS = 450;
 
       this.galleryStageEl.classList.add('is-active', 'is-entering');
       if (showArchive) {
