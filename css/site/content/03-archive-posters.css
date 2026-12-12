@@ -9,7 +9,7 @@
   background:
     radial-gradient(ellipse 78% 60% at 50% 34%, var(--wall-lit) 0%, var(--wall-base) 58%, var(--wall-edge) 100%);
   color: var(--archive-text);
-  padding: calc(var(--ceiling-h) + clamp(12px, 1.8vh, 20px)) clamp(24px, 5vw, 64px) calc(var(--floor-height) + 34px);
+  padding: var(--topbar-offset-block) var(--topbar-offset-inline) calc(var(--floor-height) + 34px);
   transition:
     opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0.32s,
@@ -36,6 +36,10 @@
   letter-spacing: 0.22em;
   color: var(--archive-topbar-text);
   transition: color 0.32s ease;
+}
+
+.archive-topbar :is(button.archive-brand, .btn-theme-toggle) {
+  min-block-size: var(--topbar-control-height);
 }
 
 .archive-main {
